@@ -1,0 +1,50 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{5498AAF8-826F-4DA0-B935-2C9D8E14490F}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ApplePictureTools.Core", "src\ApplePictureTools.Core\ApplePictureTools.Core.csproj", "{3B0CF5A7-10CE-4CE5-A41C-66D440BD561C}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ApplePictureTools.Infrastructure", "src\ApplePictureTools.Infrastructure\ApplePictureTools.Infrastructure.csproj", "{813BF4C5-B14B-4F49-A51E-441290CE98AA}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{1F598A47-A540-4D92-9FAD-0CB32F1745B2}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ApplePictureTools.Core.Tests", "tests\ApplePictureTools.Core.Tests\ApplePictureTools.Core.Tests.csproj", "{7A3F6046-FC99-4692-8AE3-9FC40BB9A553}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ApplePictureTools.App", "src\ApplePictureTools.App\ApplePictureTools.App.csproj", "{78C894F8-EC83-448A-A22B-0340AB3EB77F}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{3B0CF5A7-10CE-4CE5-A41C-66D440BD561C}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{3B0CF5A7-10CE-4CE5-A41C-66D440BD561C}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{3B0CF5A7-10CE-4CE5-A41C-66D440BD561C}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{3B0CF5A7-10CE-4CE5-A41C-66D440BD561C}.Release|Any CPU.Build.0 = Release|Any CPU
+		{813BF4C5-B14B-4F49-A51E-441290CE98AA}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{813BF4C5-B14B-4F49-A51E-441290CE98AA}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{813BF4C5-B14B-4F49-A51E-441290CE98AA}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{813BF4C5-B14B-4F49-A51E-441290CE98AA}.Release|Any CPU.Build.0 = Release|Any CPU
+		{7A3F6046-FC99-4692-8AE3-9FC40BB9A553}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{7A3F6046-FC99-4692-8AE3-9FC40BB9A553}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{7A3F6046-FC99-4692-8AE3-9FC40BB9A553}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{7A3F6046-FC99-4692-8AE3-9FC40BB9A553}.Release|Any CPU.Build.0 = Release|Any CPU
+		{78C894F8-EC83-448A-A22B-0340AB3EB77F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{78C894F8-EC83-448A-A22B-0340AB3EB77F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{78C894F8-EC83-448A-A22B-0340AB3EB77F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{78C894F8-EC83-448A-A22B-0340AB3EB77F}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{3B0CF5A7-10CE-4CE5-A41C-66D440BD561C} = {5498AAF8-826F-4DA0-B935-2C9D8E14490F}
+		{813BF4C5-B14B-4F49-A51E-441290CE98AA} = {5498AAF8-826F-4DA0-B935-2C9D8E14490F}
+		{7A3F6046-FC99-4692-8AE3-9FC40BB9A553} = {1F598A47-A540-4D92-9FAD-0CB32F1745B2}
+		{78C894F8-EC83-448A-A22B-0340AB3EB77F} = {5498AAF8-826F-4DA0-B935-2C9D8E14490F}
+	EndGlobalSection
+EndGlobal
