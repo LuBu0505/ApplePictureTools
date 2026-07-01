@@ -135,7 +135,7 @@ public sealed class ConversionOrchestrator(
 
             if (extractResult.VideoPath is not null)
             {
-                await ProcessLivpVideoAsync(extractResult.VideoPath, outputDirectory, baseFileName, item, cancellationToken)
+                await ProcessLivpVideoAsync(extractResult.VideoPath, outputDirectory, baseFileName, options, item, cancellationToken)
                     .ConfigureAwait(false);
             }
 
@@ -172,7 +172,7 @@ public sealed class ConversionOrchestrator(
         if (extension.Equals(".jpg", StringComparison.OrdinalIgnoreCase) ||
             extension.Equals(".jpeg", StringComparison.OrdinalIgnoreCase))
         {
-            if (options.ImageOutputFormat == ImageOutputFormat.Jpeg)
+            if (options.ImageOutputFormat == ImageOutputFormat.Jpeg && !HasImageEdits(options.ImageEdits))
             {
                 var outputPath = outputPathService.GetAvailableFilePath(outputDirectory, baseFileName, ".jpg");
                 File.Copy(imagePath, outputPath);
@@ -189,14 +189,18 @@ public sealed class ConversionOrchestrator(
         string videoPath,
         string outputDirectory,
         string baseFileName,
+        ConversionOptions options,
         ConversionItem item,
         CancellationToken cancellationToken)
     {
         var extension = Path.GetExtension(videoPath);
-        var outputExtension = extension.Equals(".mp4", StringComparison.OrdinalIgnoreCase) ? ".mp4" : ".mov";
+        var shouldConvertToMp4 = options.ConvertMovToMp4 && extension.Equals(".mov", StringComparison.OrdinalIgnoreCase);
+        var outputExtension = shouldConvertToMp4 || extension.Equals(".mp4", StringComparison.OrdinalIgnoreCase) ? ".mp4" : ".mov";
         var outputPath = outputPathService.GetAvailableFilePath(outputDirectory, baseFileName, outputExtension);
-        var copiedPath = await videoProcessor.CopyVideoAsync(videoPath, outputPath, cancellationToken).ConfigureAwait(false);
-        item.OutputPaths.Add(copiedPath);
+        var processedPath = shouldConvertToMp4
+            ? await videoProcessor.ConvertToMp4Async(videoPath, outputPath, options.VideoTranscode, cancellationToken).ConfigureAwait(false)
+            : await videoProcessor.CopyVideoAsync(videoPath, outputPath, cancellationToken).ConfigureAwait(false);
+        item.OutputPaths.Add(processedPath);
     }
 
     private async Task ConvertImageAsync(
@@ -225,6 +229,9 @@ public sealed class ConversionOrchestrator(
             "ApplePictureTools",
             "Temp",
             itemId.ToString("N"));
+
+    private static bool HasImageEdits(ImageEditOptions editOptions)
+        => editOptions.RotationDegrees != 0 || !string.IsNullOrWhiteSpace(editOptions.WatermarkText);
 
     private static void TryDeleteDirectory(string directory)
     {

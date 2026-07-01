@@ -81,6 +81,54 @@ public sealed class ConversionOrchestratorTests
 
 
     [Fact]
+    public async Task ConvertAsync_ConvertsLivpJpegImage_WhenImageEditsAreEnabled()
+    {
+        using var temp = new TemporaryDirectory();
+        var sourcePath = Path.Combine(temp.Path, "IMG_0002.livp");
+        CreateLivp(sourcePath, includeImage: true, includeVideo: false);
+        var item = new ConversionItem { SourcePath = sourcePath };
+        var imageConverter = new FakeImageConverter();
+        var orchestrator = CreateOrchestrator(imageConverter: imageConverter);
+
+        await orchestrator.ConvertAsync(
+            [item],
+            new ConversionOptions
+            {
+                OutputDirectory = temp.Path,
+                ImageEdits = new ImageEditOptions { WatermarkText = "编码者卢布" }
+            },
+            new Progress<ConversionProgress>(),
+            CancellationToken.None);
+
+        Assert.Equal(ConversionStatus.Success, item.Status);
+        Assert.Equal("编码者卢布", imageConverter.LastEditOptions?.WatermarkText);
+        Assert.Contains(item.OutputPaths, path => path.EndsWith(".jpg", StringComparison.OrdinalIgnoreCase));
+    }
+
+
+    [Fact]
+    public async Task ConvertAsync_ConvertsLivpMovToMp4_WhenOptionIsEnabled()
+    {
+        using var temp = new TemporaryDirectory();
+        var sourcePath = Path.Combine(temp.Path, "IMG_0002.livp");
+        CreateLivp(sourcePath, includeImage: false, includeVideo: true);
+        var item = new ConversionItem { SourcePath = sourcePath };
+        var videoProcessor = new FakeVideoProcessor();
+        var orchestrator = CreateOrchestrator(videoProcessor: videoProcessor);
+
+        await orchestrator.ConvertAsync(
+            [item],
+            new ConversionOptions { OutputDirectory = temp.Path, ConvertMovToMp4 = true },
+            new Progress<ConversionProgress>(),
+            CancellationToken.None);
+
+        Assert.Equal(ConversionStatus.Success, item.Status);
+        Assert.True(videoProcessor.ConvertToMp4WasCalled);
+        Assert.Contains(item.OutputPaths, path => path.EndsWith(".mp4", StringComparison.OrdinalIgnoreCase));
+    }
+
+
+    [Fact]
     public async Task ConvertAsync_SkipsInvalidHeicContent()
     {
         using var temp = new TemporaryDirectory();
@@ -141,12 +189,12 @@ public sealed class ConversionOrchestratorTests
         Assert.Contains(item.OutputPaths, path => path.EndsWith(".jpg", StringComparison.OrdinalIgnoreCase));
     }
 
-    private static ConversionOrchestrator CreateOrchestrator(IImageConverter? imageConverter = null)
+    private static ConversionOrchestrator CreateOrchestrator(IImageConverter? imageConverter = null, IVideoProcessor? videoProcessor = null)
         => new(
             new FormatDetector(),
             imageConverter ?? new ImageConverter(),
             new LivpExtractor(),
-            new VideoProcessor(),
+            videoProcessor ?? new VideoProcessor(),
             new OutputPathService());
 
     private static void CreateLivp(string livpPath, bool includeImage = true, bool includeVideo = true)
@@ -199,6 +247,31 @@ public sealed class ConversionOrchestratorTests
         {
             LastEditOptions = editOptions;
             await File.WriteAllBytesAsync(outputPath, TestImages.OnePixelJpeg, cancellationToken);
+            return outputPath;
+        }
+    }
+
+    private sealed class FakeVideoProcessor : IVideoProcessor
+    {
+        public bool ConvertToMp4WasCalled { get; private set; }
+
+        public async Task<string> CopyVideoAsync(
+            string sourcePath,
+            string outputPath,
+            CancellationToken cancellationToken)
+        {
+            await File.WriteAllBytesAsync(outputPath, [1, 2, 3, 4], cancellationToken);
+            return outputPath;
+        }
+
+        public async Task<string> ConvertToMp4Async(
+            string sourcePath,
+            string outputPath,
+            VideoTranscodeOptions options,
+            CancellationToken cancellationToken)
+        {
+            ConvertToMp4WasCalled = true;
+            await File.WriteAllBytesAsync(outputPath, [1, 2, 3, 4], cancellationToken);
             return outputPath;
         }
     }

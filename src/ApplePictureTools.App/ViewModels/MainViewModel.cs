@@ -12,10 +12,12 @@ public sealed class MainViewModel(
     private readonly Dictionary<Guid, ConversionItemViewModel> itemsById = [];
     private CancellationTokenSource? conversionCancellation;
     private string? outputDirectory;
-    private bool includeSubdirectories;
+    private bool autoOutputDirectory = true;
+    private bool includeSubdirectories = true;
     private bool isConverting;
     private int selectedImageOutputFormatIndex;
     private int selectedRotationIndex;
+    private bool enableWatermark;
     private string? watermarkText;
     private int selectedVideoPresetIndex = 1;
     private int selectedVideoCrfIndex = 1;
@@ -28,6 +30,12 @@ public sealed class MainViewModel(
     {
         get => outputDirectory;
         set => SetProperty(ref outputDirectory, value);
+    }
+
+    public bool AutoOutputDirectory
+    {
+        get => autoOutputDirectory;
+        set => SetProperty(ref autoOutputDirectory, value);
     }
 
     public bool IncludeSubdirectories
@@ -46,6 +54,12 @@ public sealed class MainViewModel(
     {
         get => selectedRotationIndex;
         set => SetProperty(ref selectedRotationIndex, value);
+    }
+
+    public bool EnableWatermark
+    {
+        get => enableWatermark;
+        set => SetProperty(ref enableWatermark, value);
     }
 
     public string? WatermarkText
@@ -97,6 +111,13 @@ public sealed class MainViewModel(
     public string SuccessText => $"成功 {Items.Count(item => item.Model.Status == ConversionStatus.Success)}";
     public string FailedText => $"失败 {Items.Count(item => item.Model.Status == ConversionStatus.Failed)}";
     public string SkippedText => $"跳过 {Items.Count(item => item.Model.Status == ConversionStatus.Skipped)}";
+    public double ProgressValue => Items.Count == 0
+        ? 0
+        : Items.Count(IsTerminalStatus) * 100d / Items.Count;
+    public string ProgressText => Items.Count == 0
+        ? "等待导入文件"
+        : $"进度 {Items.Count(IsTerminalStatus)}/{Items.Count}";
+    public string StatusMessage { get; private set; } = "导入文件后开始转换。";
 
     public async Task AddInputPathsAsync(IEnumerable<string> inputPaths)
     {
@@ -108,6 +129,11 @@ public sealed class MainViewModel(
 
         var scannedFiles = await fileScanner.ScanFilesAsync(paths, IncludeSubdirectories, CancellationToken.None);
         var existingPaths = Items.Select(item => item.Model.SourcePath).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        if (AutoOutputDirectory)
+        {
+            OutputDirectory = GetAutomaticOutputDirectory(paths);
+        }
 
         foreach (var filePath in scannedFiles.Where(path => !existingPaths.Contains(path)))
         {
@@ -130,6 +156,23 @@ public sealed class MainViewModel(
             return;
         }
 
+        var itemsToConvert = Items
+            .Where(item => item.Model.Status is ConversionStatus.Waiting or ConversionStatus.Failed)
+            .Select(item => item.Model)
+            .ToArray();
+
+        if (itemsToConvert.Length == 0)
+        {
+            StatusMessage = Items.All(item => item.Model.Status == ConversionStatus.Success)
+                ? "所有文件已转换完成，无需再次转换。"
+                : "没有需要转换的失败或等待任务。";
+            OnPropertyChanged(nameof(StatusMessage));
+            return;
+        }
+
+        StatusMessage = $"准备转换 {itemsToConvert.Length} 个任务。";
+        OnPropertyChanged(nameof(StatusMessage));
+
         IsConverting = true;
         conversionCancellation = new CancellationTokenSource();
 
@@ -148,7 +191,7 @@ public sealed class MainViewModel(
                         3 => 270,
                         _ => 0
                     },
-                    WatermarkText = WatermarkText
+                    WatermarkText = EnableWatermark ? WatermarkText : null
                 },
                 ConvertMovToMp4 = ConvertMovToMp4,
                 VideoTranscode = new VideoTranscodeOptions
@@ -178,10 +221,13 @@ public sealed class MainViewModel(
 
             var progress = new Progress<ConversionProgress>(ApplyProgress);
             await conversionOrchestrator.ConvertAsync(
-                Items.Select(item => item.Model).ToArray(),
+                itemsToConvert,
                 options,
                 progress,
                 conversionCancellation.Token);
+
+            StatusMessage = "转换已完成。";
+            OnPropertyChanged(nameof(StatusMessage));
         }
         finally
         {
@@ -208,6 +254,8 @@ public sealed class MainViewModel(
         itemsById.Clear();
         NotifySummaryChanged();
         OnPropertyChanged(nameof(CanStart));
+        StatusMessage = "列表已清空。";
+        OnPropertyChanged(nameof(StatusMessage));
     }
 
     public async Task AddKnownCloudSyncFoldersAsync()
@@ -259,5 +307,20 @@ public sealed class MainViewModel(
         OnPropertyChanged(nameof(SuccessText));
         OnPropertyChanged(nameof(FailedText));
         OnPropertyChanged(nameof(SkippedText));
+        OnPropertyChanged(nameof(ProgressValue));
+        OnPropertyChanged(nameof(ProgressText));
     }
+
+    private static string GetAutomaticOutputDirectory(IReadOnlyList<string> inputPaths)
+    {
+        var firstPath = inputPaths[0];
+        var baseDirectory = Directory.Exists(firstPath)
+            ? firstPath
+            : Path.GetDirectoryName(firstPath) ?? firstPath;
+
+        return Path.Combine(baseDirectory, "Converted");
+    }
+
+    private static bool IsTerminalStatus(ConversionItemViewModel item)
+        => item.Model.Status is ConversionStatus.Success or ConversionStatus.Failed or ConversionStatus.Skipped or ConversionStatus.Canceled;
 }

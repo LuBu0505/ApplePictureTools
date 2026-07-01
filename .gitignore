@@ -38,3 +38,5 @@ Desktop.ini
 AppPackages/
 BundleArtifacts/
 PublishOutput/
+artifacts/
+.tools/

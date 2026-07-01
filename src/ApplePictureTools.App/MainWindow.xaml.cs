@@ -5,6 +5,7 @@ using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Navigation;
 using Windows.Storage.Pickers;
 using Windows.System;
 using WinRT.Interop;
@@ -47,6 +48,20 @@ public sealed partial class MainWindow : Window
         }
     }
 
+    private async void SelectOutputFolderButton_Click(object sender, RoutedEventArgs e)
+    {
+        var picker = new FolderPicker();
+        InitializeWithWindow.Initialize(picker, WindowNative.GetWindowHandle(this));
+        picker.FileTypeFilter.Add("*");
+
+        var folder = await picker.PickSingleFolderAsync();
+        if (folder is not null)
+        {
+            ViewModel.OutputDirectory = folder.Path;
+            ViewModel.AutoOutputDirectory = false;
+        }
+    }
+
     private async void StartButton_Click(object sender, RoutedEventArgs e)
     {
         await ViewModel.StartConversionAsync();
@@ -60,6 +75,19 @@ public sealed partial class MainWindow : Window
     private void ClearButton_Click(object sender, RoutedEventArgs e)
     {
         ViewModel.Clear();
+    }
+
+    private async void OpenItemFolderButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement { Tag: string folderPath } || string.IsNullOrWhiteSpace(folderPath))
+        {
+            return;
+        }
+
+        if (Directory.Exists(folderPath))
+        {
+            await Launcher.LaunchFolderPathAsync(folderPath);
+        }
     }
 
     private async void AddCloudSyncFoldersButton_Click(object sender, RoutedEventArgs e)

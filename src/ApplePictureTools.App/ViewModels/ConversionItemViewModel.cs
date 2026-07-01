@@ -10,6 +10,22 @@ public sealed class ConversionItemViewModel(ConversionItem model) : ObservableOb
 
     public string FileName => Model.FileName;
 
+    public string FolderName => Path.GetFileName(Path.GetDirectoryName(Model.SourcePath)) ?? string.Empty;
+
+    public string FolderPath
+    {
+        get
+        {
+            var outputPath = Model.OutputPaths.FirstOrDefault();
+            if (!string.IsNullOrWhiteSpace(outputPath))
+            {
+                return Path.GetDirectoryName(outputPath) ?? string.Empty;
+            }
+
+            return Path.GetDirectoryName(Model.SourcePath) ?? string.Empty;
+        }
+    }
+
     public string FileType => Model.FileType.ToString();
 
     public string Status => Model.Status.ToString();
@@ -40,5 +56,6 @@ public sealed class ConversionItemViewModel(ConversionItem model) : ObservableOb
         OnPropertyChanged(nameof(FileType));
         OnPropertyChanged(nameof(Status));
         OnPropertyChanged(nameof(ResultText));
+        OnPropertyChanged(nameof(FolderPath));
     }
 }

@@ -3,7 +3,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:viewModels="using:ApplePictureTools.App.ViewModels"
-    Title="Apple Picture Tools">
+    Title="苹果照片转换助手">
 
     <Grid Background="#F5F5F7">
         <Grid.KeyboardAccelerators>
@@ -66,7 +66,7 @@
                 </Grid>
 
                 <Grid x:Name="ConverterPage" Grid.Row="1" RowDefinitions="Auto,Auto,*,Auto" RowSpacing="16">
-                    <Border Background="{StaticResource CardBrush}" CornerRadius="28" Padding="20">
+                    <Border Background="{StaticResource CardBrush}" CornerRadius="28" Padding="22">
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
                             <StackPanel Spacing="8">
                                 <TextBlock FontSize="20" FontWeight="SemiBold" Text="导入 iPhone 文件" />
@@ -104,44 +104,69 @@
                         </Grid>
                     </Border>
 
-                    <Border Grid.Row="1" Background="{StaticResource CardBrush}" CornerRadius="24" Padding="18">
-                        <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="12">
-                            <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Text="输出目录" />
-                            <TextBox Grid.Column="1" CornerRadius="16" IsEnabled="{x:Bind ViewModel.CanEditInputs, Mode=OneWay}" PlaceholderText="默认输出到源文件夹\Converted" Text="{x:Bind ViewModel.OutputDirectory, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                            <TextBlock Grid.Column="2" VerticalAlignment="Center" FontWeight="SemiBold" Text="图片格式" />
-                            <ComboBox Grid.Column="3" Width="96" CornerRadius="16" IsEnabled="{x:Bind ViewModel.CanEditInputs, Mode=OneWay}" SelectedIndex="{x:Bind ViewModel.SelectedImageOutputFormatIndex, Mode=TwoWay}">
-                                <ComboBoxItem Content="JPG" />
-                                <ComboBoxItem Content="PNG" />
-                            </ComboBox>
-                            <CheckBox Grid.Column="4" Content="包含子文件夹" IsChecked="{x:Bind ViewModel.IncludeSubdirectories, Mode=TwoWay}" IsEnabled="{x:Bind ViewModel.CanEditInputs, Mode=OneWay}" />
+                    <Border Grid.Row="1" Background="{StaticResource CardBrush}" CornerRadius="28" Padding="18">
+                        <Grid RowDefinitions="Auto,Auto" RowSpacing="14">
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                                <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Text="输出目录" />
+                                <TextBox Grid.Column="1" CornerRadius="16" IsEnabled="{x:Bind ViewModel.CanEditInputs, Mode=OneWay}" PlaceholderText="添加文件后自动显示，也可以手动输入或选择目录" Text="{x:Bind ViewModel.OutputDirectory, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                <Button Grid.Column="2" Click="SelectOutputFolderButton_Click" IsEnabled="{x:Bind ViewModel.CanEditInputs, Mode=OneWay}" Style="{StaticResource PillButtonStyle}">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <SymbolIcon Symbol="Folder" />
+                                        <TextBlock Text="选择目录" />
+                                    </StackPanel>
+                                </Button>
+                            </Grid>
+
+                            <Grid Grid.Row="1" ColumnDefinitions="Auto,220,Auto,Auto,Auto,Auto,Auto,Auto,*" ColumnSpacing="12">
+                                <CheckBox VerticalAlignment="Center" Content="启用水印" IsChecked="{x:Bind ViewModel.EnableWatermark, Mode=TwoWay}" IsEnabled="{x:Bind ViewModel.CanEditInputs, Mode=OneWay}" />
+                                <TextBox Grid.Column="1" CornerRadius="16" IsEnabled="{x:Bind ViewModel.CanEditInputs, Mode=OneWay}" PlaceholderText="水印文字" Text="{x:Bind ViewModel.WatermarkText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                <CheckBox Grid.Column="2" VerticalAlignment="Center" Content="MOV 转 MP4" IsChecked="{x:Bind ViewModel.ConvertMovToMp4, Mode=TwoWay}" IsEnabled="{x:Bind ViewModel.CanEditInputs, Mode=OneWay}" />
+                                <TextBlock Grid.Column="3" VerticalAlignment="Center" FontWeight="SemiBold" Text="图片格式" />
+                                <ComboBox Grid.Column="4" Width="96" CornerRadius="16" IsEnabled="{x:Bind ViewModel.CanEditInputs, Mode=OneWay}" SelectedIndex="{x:Bind ViewModel.SelectedImageOutputFormatIndex, Mode=TwoWay}">
+                                    <ComboBoxItem Content="JPG" />
+                                    <ComboBoxItem Content="PNG" />
+                                </ComboBox>
+                                <TextBlock Grid.Column="5" VerticalAlignment="Center" FontWeight="SemiBold" Text="Live Photo" />
+                                <ComboBox Grid.Column="6" Width="138" CornerRadius="16" IsEnabled="{x:Bind ViewModel.CanEditInputs, Mode=OneWay}" SelectedIndex="{x:Bind ViewModel.SelectedLivePhotoOutputModeIndex, Mode=TwoWay}">
+                                    <ComboBoxItem Content="图片+视频" />
+                                    <ComboBoxItem Content="MP4" />
+                                    <ComboBoxItem Content="GIF" />
+                                </ComboBox>
+                                <CheckBox Grid.Column="7" Content="包含子文件夹" IsChecked="{x:Bind ViewModel.IncludeSubdirectories, Mode=TwoWay}" IsEnabled="{x:Bind ViewModel.CanEditInputs, Mode=OneWay}" />
+                                <TextBlock Grid.Column="8" VerticalAlignment="Center" Foreground="{StaticResource MutedTextBrush}" Text="只转换等待或失败任务" />
+                            </Grid>
                         </Grid>
                     </Border>
 
                     <Border Grid.Row="2" Background="{StaticResource CardBrush}" CornerRadius="28" Padding="10">
                         <ListView ItemsSource="{x:Bind ViewModel.Items, Mode=OneWay}" SelectionMode="None">
                             <ListView.Header>
-                                <Grid Padding="12" ColumnDefinitions="2*,*,*,2*" ColumnSpacing="12">
+                                <Grid Padding="12" ColumnDefinitions="2*,*,*,*,2*" ColumnSpacing="12">
                                     <TextBlock FontWeight="SemiBold" Text="文件名" />
-                                    <TextBlock Grid.Column="1" FontWeight="SemiBold" Text="类型" />
-                                    <TextBlock Grid.Column="2" FontWeight="SemiBold" Text="状态" />
-                                    <TextBlock Grid.Column="3" FontWeight="SemiBold" Text="输出/提示" />
+                                    <TextBlock Grid.Column="1" FontWeight="SemiBold" Text="文件夹" />
+                                    <TextBlock Grid.Column="2" FontWeight="SemiBold" Text="类型" />
+                                    <TextBlock Grid.Column="3" FontWeight="SemiBold" Text="状态" />
+                                    <TextBlock Grid.Column="4" FontWeight="SemiBold" Text="输出/提示" />
                                 </Grid>
                             </ListView.Header>
                             <ListView.ItemTemplate>
                                 <DataTemplate x:DataType="viewModels:ConversionItemViewModel">
-                                    <Grid Padding="12" ColumnDefinitions="2*,*,*,2*" ColumnSpacing="12">
-                                        <TextBlock FontWeight="SemiBold" Text="{x:Bind FileName, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
-                                        <TextBlock Grid.Column="1" Foreground="{StaticResource MutedTextBrush}" Text="{x:Bind FileType, Mode=OneWay}" />
-                                        <TextBlock Grid.Column="2" Foreground="{StaticResource AppleBlueBrush}" Text="{x:Bind Status, Mode=OneWay}" />
-                                        <TextBlock Grid.Column="3" Foreground="{StaticResource MutedTextBrush}" Text="{x:Bind ResultText, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{x:Bind ResultText, Mode=OneWay}" />
+                                    <Grid Padding="12" ColumnDefinitions="2*,*,*,*,2*" ColumnSpacing="12">
+                                        <Button HorizontalAlignment="Left" Background="Transparent" BorderThickness="0" Click="OpenItemFolderButton_Click" Padding="0" Tag="{x:Bind FolderPath, Mode=OneWay}" ToolTipService.ToolTip="点击打开输出目录；未转换时打开源文件目录">
+                                            <TextBlock FontWeight="SemiBold" Foreground="{StaticResource AppleBlueBrush}" Text="{x:Bind FileName, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
+                                        </Button>
+                                        <TextBlock Grid.Column="1" Foreground="{StaticResource MutedTextBrush}" Text="{x:Bind FolderName, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{x:Bind FolderPath, Mode=OneWay}" />
+                                        <TextBlock Grid.Column="2" Foreground="{StaticResource MutedTextBrush}" Text="{x:Bind FileType, Mode=OneWay}" />
+                                        <TextBlock Grid.Column="3" Foreground="{StaticResource AppleBlueBrush}" Text="{x:Bind Status, Mode=OneWay}" />
+                                        <TextBlock Grid.Column="4" Foreground="{StaticResource MutedTextBrush}" Text="{x:Bind ResultText, Mode=OneWay}" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{x:Bind ResultText, Mode=OneWay}" />
                                     </Grid>
                                 </DataTemplate>
                             </ListView.ItemTemplate>
                         </ListView>
                     </Border>
 
-                    <Border Grid.Row="3" Background="{StaticResource CardBrush}" CornerRadius="24" Padding="16">
-                        <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="10">
+                    <Border Grid.Row="3" Background="{StaticResource CardBrush}" CornerRadius="28" Padding="16">
+                        <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="10" RowDefinitions="Auto,Auto" RowSpacing="12">
                             <Button Background="{StaticResource AppleBlueBrush}" Click="StartButton_Click" CornerRadius="20" Foreground="White" IsEnabled="{x:Bind ViewModel.CanStart, Mode=OneWay}" Padding="18,10" ToolTipService.ToolTip="Ctrl+Enter">
                                 <Button.KeyboardAccelerators>
                                     <KeyboardAccelerator Key="Enter" Modifiers="Control" />
@@ -166,6 +191,18 @@
                                 <TextBlock Text="{x:Bind ViewModel.FailedText, Mode=OneWay}" />
                                 <TextBlock Text="{x:Bind ViewModel.SkippedText, Mode=OneWay}" />
                             </StackPanel>
+                            <Border Grid.Row="1" Grid.ColumnSpan="3" Background="#F5F5F7" CornerRadius="18" Padding="14,12">
+                                <Grid RowDefinitions="Auto,Auto" RowSpacing="10">
+                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                        <TextBlock FontWeight="SemiBold" Text="转换进度" />
+                                        <StackPanel Grid.Column="1" HorizontalAlignment="Right" Orientation="Horizontal" Spacing="12">
+                                            <TextBlock Foreground="{StaticResource AppleBlueBrush}" FontWeight="SemiBold" Text="{x:Bind ViewModel.ProgressText, Mode=OneWay}" />
+                                            <TextBlock Foreground="{StaticResource MutedTextBrush}" Text="{x:Bind ViewModel.StatusMessage, Mode=OneWay}" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <ProgressBar Grid.Row="1" Height="8" Maximum="100" Value="{x:Bind ViewModel.ProgressValue, Mode=OneWay}" />
+                                </Grid>
+                            </Border>
                         </Grid>
                     </Border>
                 </Grid>
