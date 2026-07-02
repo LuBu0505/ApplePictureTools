@@ -1,0 +1,519 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Apple Picture Tools Vibe Coding 过程记录</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f5f5f7;
+      --panel: #ffffff;
+      --panel-soft: #fbfbfd;
+      --text: #1d1d1f;
+      --muted: #6e6e73;
+      --line: #d2d2d7;
+      --blue: #007aff;
+      --indigo: #5856d6;
+      --green: #34c759;
+      --orange: #ff9500;
+      --red: #ff3b30;
+      --radius: 22px;
+      --shadow: 0 18px 50px rgba(0, 0, 0, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: radial-gradient(circle at top left, rgba(0, 122, 255, 0.12), transparent 34rem), var(--bg);
+      color: var(--text);
+      font-family: "Microsoft YaHei", "Segoe UI", sans-serif;
+      line-height: 1.7;
+    }
+
+    a { color: var(--blue); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    .shell {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 36px 22px 64px;
+    }
+
+    .hero {
+      display: grid;
+      gap: 20px;
+      grid-template-columns: 96px 1fr;
+      align-items: center;
+      padding: 34px;
+      border-radius: 32px;
+      background: rgba(255, 255, 255, 0.84);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(18px);
+    }
+
+    .app-icon {
+      width: 96px;
+      height: 96px;
+      border-radius: 24px;
+      display: grid;
+      place-items: center;
+      color: white;
+      font-size: 34px;
+      font-weight: 800;
+      letter-spacing: 0;
+      background: linear-gradient(135deg, var(--blue), var(--indigo));
+      box-shadow: 0 16px 32px rgba(0, 122, 255, 0.28);
+    }
+
+    h1, h2, h3 { line-height: 1.25; margin: 0; }
+    h1 { font-size: 36px; }
+    h2 { font-size: 26px; margin-bottom: 16px; }
+    h3 { font-size: 18px; margin: 22px 0 8px; }
+
+    .subtitle {
+      margin: 10px 0 0;
+      color: var(--muted);
+      font-size: 16px;
+    }
+
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border-radius: 999px;
+      padding: 6px 12px;
+      color: #245;
+      background: #edf5ff;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    nav.toc, section.card {
+      margin-top: 22px;
+      padding: 26px;
+      border-radius: var(--radius);
+      background: var(--panel);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.05);
+    }
+
+    nav.toc ul {
+      display: grid;
+      gap: 8px;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      padding: 0;
+      margin: 0;
+      list-style: none;
+    }
+
+    .grid {
+      display: grid;
+      gap: 14px;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    }
+
+    .metric {
+      padding: 18px;
+      border-radius: 18px;
+      background: var(--panel-soft);
+      border: 1px solid #ececf0;
+    }
+
+    .metric strong {
+      display: block;
+      font-size: 28px;
+      color: var(--blue);
+    }
+
+    .timeline {
+      display: grid;
+      gap: 18px;
+      counter-reset: step;
+    }
+
+    .phase {
+      position: relative;
+      padding: 20px 20px 20px 62px;
+      border: 1px solid #ececf0;
+      border-radius: 20px;
+      background: var(--panel-soft);
+    }
+
+    .phase::before {
+      counter-increment: step;
+      content: counter(step);
+      position: absolute;
+      left: 18px;
+      top: 20px;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      color: white;
+      font-weight: 700;
+      background: linear-gradient(135deg, var(--blue), var(--indigo));
+    }
+
+    .phase-title {
+      font-weight: 800;
+      font-size: 18px;
+      margin-bottom: 6px;
+    }
+
+    .ask, .answer, .result, .validation {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: #fff;
+      border-left: 4px solid var(--line);
+    }
+
+    .ask { border-left-color: var(--blue); }
+    .answer { border-left-color: var(--indigo); }
+    .result { border-left-color: var(--green); }
+    .validation { border-left-color: var(--orange); }
+
+    .label {
+      display: inline-block;
+      min-width: 74px;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 14px;
+      overflow: hidden;
+      border-radius: 16px;
+      font-size: 14px;
+    }
+
+    th, td {
+      padding: 12px;
+      border-bottom: 1px solid #ececf0;
+      vertical-align: top;
+      text-align: left;
+    }
+
+    th {
+      background: #f2f7ff;
+      color: #24364b;
+      font-weight: 800;
+    }
+
+    tr:last-child td { border-bottom: 0; }
+
+    code {
+      padding: 2px 6px;
+      border-radius: 7px;
+      background: #f1f1f4;
+      font-family: "Cascadia Code", Consolas, monospace;
+      font-size: 0.92em;
+    }
+
+    .quote {
+      margin: 12px 0;
+      padding: 14px 16px;
+      border-radius: 16px;
+      background: #f7f9ff;
+      color: #253044;
+      border: 1px solid #e2ebff;
+    }
+
+    .small { color: var(--muted); font-size: 13px; }
+
+    @media (max-width: 720px) {
+      .hero { grid-template-columns: 1fr; padding: 24px; }
+      h1 { font-size: 28px; }
+      section.card, nav.toc { padding: 18px; }
+      .phase { padding-left: 20px; padding-top: 62px; }
+      .phase::before { left: 20px; }
+      table { display: block; overflow-x: auto; white-space: nowrap; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="hero">
+      <div class="app-icon">AP</div>
+      <div>
+        <h1>Apple Picture Tools Vibe Coding 过程记录</h1>
+        <p class="subtitle">一份从产品想法到 Windows App Store 打包的协作式开发记录，包含用户提问、Copilot 的解答/实现过程、交付物和验证结果。</p>
+        <div class="meta">
+          <span class="pill">项目：Apple Picture Tools</span>
+          <span class="pill">平台：WinUI 3 / .NET 8</span>
+          <span class="pill">运行时：Windows App SDK 2.2.0</span>
+          <span class="pill">记录日期：2026-07-02</span>
+          <span class="pill">作者：编码者卢布</span>
+          <span class="pill">GitHub：<a href="https://github.com/LuBu0505">LuBu0505</a></span>
+        </div>
+      </div>
+    </header>
+
+    <nav class="toc" aria-label="目录">
+      <ul>
+        <li><a href="#overview">1. 总览</a></li>
+        <li><a href="#principles">2. Vibe Coding 方法</a></li>
+        <li><a href="#timeline">3. 阶段时间线</a></li>
+        <li><a href="#qa">4. 提问与解答过程</a></li>
+        <li><a href="#artifacts">5. 关键交付物</a></li>
+        <li><a href="#validation">6. 验证与发布</a></li>
+        <li><a href="#lessons">7. 经验总结</a></li>
+      </ul>
+    </nav>
+
+    <section id="overview" class="card">
+      <h2>1. 总览</h2>
+      <p>这次开发从一个很具体的产品想法开始：做一个 Windows 桌面应用，帮助用户把 iPhone 产生的 <code>.heic</code>、<code>.heif</code>、<code>.livp</code> 文件转换为 Windows 易查看、易分享的格式。整个过程采用持续对话、持续实现、持续验证的方式推进，也就是本项目里的“vibe coding”过程。</p>
+      <div class="grid">
+        <div class="metric"><strong>40+</strong><span>轮明确需求与反馈</span></div>
+        <div class="metric"><strong>20</strong><span>当前核心测试通过数</span></div>
+        <div class="metric"><strong>MSIX</strong><span>已生成 Store 上传包</span></div>
+        <div class="metric"><strong>WinUI 3</strong><span>最终桌面应用技术栈</span></div>
+      </div>
+      <p>开发结果不只是一个转换工具。项目最终扩展为包含批量转换、图片编辑、元数据遮罩、地址解析、AI 图片描述、反馈入口、高级配置、MSIX Store 打包等能力的 Windows App。</p>
+    </section>
+
+    <section id="principles" class="card">
+      <h2>2. Vibe Coding 方法</h2>
+      <p>本次协作使用了一个非常实用的节奏：</p>
+      <table>
+        <thead><tr><th>步骤</th><th>做法</th><th>在本项目中的表现</th></tr></thead>
+        <tbody>
+          <tr><td>对齐意图</td><td>先明确用户要解决什么问题，不急着写代码。</td><td>先把 iPhone 图片/Live Photo 在 Windows 上不可用的问题转成需求规格和技术设计。</td></tr>
+          <tr><td>小步实现</td><td>每次只改一块能验证的能力。</td><td>先项目骨架，再转换接口，再真实转换，再 UI，再发布打包。</td></tr>
+          <tr><td>快速验证</td><td>每次重要改动后运行测试或构建。</td><td>多次运行 <code>.\build.ps1</code>、<code>dotnet test</code>、Visual Studio MSBuild。</td></tr>
+          <tr><td>用户反馈驱动</td><td>界面和交互根据真实测试反馈继续修。</td><td>水印、遮罩层、裁剪、预览抖动、保存效果等问题都来自用户测试反馈。</td></tr>
+          <tr><td>产品化收束</td><td>功能完成后补文档、隐私文本、打包和 Store 路线。</td><td>生成 README、隐私文本、MSIX Store 上传包和发布指导。</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="timeline" class="card">
+      <h2>3. 阶段时间线</h2>
+      <div class="timeline">
+        <article class="phase">
+          <div class="phase-title">产品想法和文档阶段</div>
+          <div class="ask"><span class="label">用户提问</span>希望开发一个 Windows App，用于批量转换 iPhone 的 <code>.livp</code>、<code>.heic</code>、<code>.heif</code> 文件，并自动识别格式。</div>
+          <div class="answer"><span class="label">处理过程</span>先梳理产品目标、MVP 范围、格式识别策略和用户场景，再落地需求规格和技术设计文档。</div>
+          <div class="result"><span class="label">交付结果</span><a href="requirements-specification.md">requirements-specification.md</a>、<a href="technical-design.md">technical-design.md</a>。</div>
+        </article>
+
+        <article class="phase">
+          <div class="phase-title">第一版 WinUI 3 项目骨架</div>
+          <div class="ask"><span class="label">用户提问</span>“开始第一版本项目构建”。</div>
+          <div class="answer"><span class="label">处理过程</span>创建解决方案、Core、Infrastructure、App、Tests 四层结构。由于 WinUI 模板不可用，手写 WinUI 项目文件，并使用 Visual Studio MSBuild 验证。</div>
+          <div class="result"><span class="label">交付结果</span><code>ApplePictureTools.sln</code>、<code>global.json</code>、WinUI App shell、基础 ViewModel 和测试。</div>
+          <div class="validation"><span class="label">验证</span>初期 5 个测试通过，WinUI App 可构建并运行。</div>
+        </article>
+
+        <article class="phase">
+          <div class="phase-title">Windows App Runtime 2.2.0 升级</div>
+          <div class="ask"><span class="label">用户提问</span>“请把项目运行的 Windows App Runtime 版本升级到 2.2.0 最新版本。”</div>
+          <div class="answer"><span class="label">处理过程</span>将 <code>Microsoft.WindowsAppSDK</code> 包引用从 1.6 升级到 <code>2.2.0</code>，处理运行中 App 锁定 DLL 的问题，并重新构建。</div>
+          <div class="result"><span class="label">交付结果</span>项目运行时升级到 Windows App SDK / Windows App Runtime 2.2.0。</div>
+          <div class="validation"><span class="label">验证</span><code>deps.json</code> 中确认 <code>Microsoft.WindowsAppSDK/2.2.0</code>，测试通过。</div>
+        </article>
+
+        <article class="phase">
+          <div class="phase-title">核心转换能力实现</div>
+          <div class="ask"><span class="label">用户提问</span>直接实现 <code>IImageConverter</code>、<code>ILivpExtractor</code> 和真实 <code>ConversionOrchestrator</code> 流程。</div>
+          <div class="answer"><span class="label">处理过程</span>接入 Magick.NET，实现 HEIC/HEIF 转 JPG；使用 ZIP 解包 LIVP；提取图片和视频；把 UI 任务状态、输出路径和失败原因接入真实编排器。</div>
+          <div class="result"><span class="label">交付结果</span><code>ImageConverter</code>、<code>LivpExtractor</code>、<code>VideoProcessor</code>、真实 <code>ConversionOrchestrator</code>。</div>
+          <div class="validation"><span class="label">验证</span>测试扩展到 8 个通过，WinUI App 构建通过。</div>
+        </article>
+
+        <article class="phase">
+          <div class="phase-title">引入项目级 Windows App Skills 并自检</div>
+          <div class="ask"><span class="label">用户提问</span>引入 5 个 Windows App 开发 skill，并用这些 skill 自检项目。</div>
+          <div class="answer"><span class="label">处理过程</span>新增 WinUI 架构、运行时打包、用户体验、媒体转换、质量测试 5 个项目级 skill，并据此检查当前代码。</div>
+          <div class="result"><span class="label">交付结果</span><code>.github/skills/</code> 下 5 个 <code>SKILL.md</code>，并输出优化建议。</div>
+        </article>
+
+        <article class="phase">
+          <div class="phase-title">按自检建议优化</div>
+          <div class="ask"><span class="label">用户提问</span>“根据建议，执行优化计划。”</div>
+          <div class="answer"><span class="label">处理过程</span>拆分 warning 和 error 语义，强化 HEIC/HEIF 文件头检测，补边界测试，添加构建脚本，移动依赖注册到 App 组合根。</div>
+          <div class="result"><span class="label">交付结果</span><code>WarningMessage</code>、严格格式检测、<code>build.ps1</code>、DI 组合根。</div>
+          <div class="validation"><span class="label">验证</span>测试扩展到 11 个通过，App 启动冒烟验证通过。</div>
+        </article>
+
+        <article class="phase">
+          <div class="phase-title">iPhone 风格 UI、目录和快捷键</div>
+          <div class="ask"><span class="label">用户提问</span>优化 UI 页面，让它符合 iPhone 风格，添加 app 目录、快捷键、使用说明目录和页面。</div>
+          <div class="answer"><span class="label">处理过程</span>将主界面改为左侧 NavigationView，添加“转换”和“使用说明”页面，增加 Ctrl+O、Ctrl+Shift+O、Ctrl+Enter、Esc、Ctrl+L、F1 等快捷键。</div>
+          <div class="result"><span class="label">交付结果</span>iOS 风格浅色卡片布局、应用目录、使用说明页和快捷键。</div>
+          <div class="validation"><span class="label">验证</span><code>.\build.ps1</code> 通过，App 已启动。</div>
+        </article>
+
+        <article class="phase">
+          <div class="phase-title">图标、开发者信息、GitHub 和反馈</div>
+          <div class="ask"><span class="label">用户提问</span>为工具设置 icon，添加开发者信息、GitHub repo，把“编码者卢布”写到目录联系方式页。</div>
+          <div class="answer"><span class="label">处理过程</span>生成 App 图标资产，接入 exe 和窗口图标；在导航中增加联系方式页；添加 GitHub 链接和作者信息；后续又扩展反馈入口，链接到 GitHub Issues。</div>
+          <div class="result"><span class="label">交付结果</span><code>Assets/AppIcon.ico</code>、<code>Assets/AppIcon.png</code>、联系方式页、GitHub repo 信息。</div>
+        </article>
+
+        <article class="phase">
+          <div class="phase-title">高级功能与反馈系统</div>
+          <div class="ask"><span class="label">用户提问</span>开启高级功能开发，并继续实现若干功能，包含水印和反馈目录。</div>
+          <div class="answer"><span class="label">处理过程</span>扩展高级页面，加入图片编辑、云端同步占位、设备读取占位、HEIC 转 PNG、MOV/HEVC 转码配置、Live Photo 动态输出、Store 上架入口、水印和反馈入口。</div>
+          <div class="result"><span class="label">交付结果</span>高级功能页面、反馈页面、GitHub Issues 打开入口、水印配置。</div>
+        </article>
+
+        <article class="phase">
+          <div class="phase-title">GitHub 上传和发布准备</div>
+          <div class="ask"><span class="label">用户提问</span>上传项目到 GitHub，完善 README，生成 Windows App Store 指导、隐私文本、安装包或可运行程序。</div>
+          <div class="answer"><span class="label">处理过程</span>更新 README 和发布文档，生成隐私政策、Store listing 模板、发布 checklist、Windows packaging guide，并尝试 MSI 路线。</div>
+          <div class="result"><span class="label">交付结果</span><a href="privacy-policy.md">privacy-policy.md</a>、<a href="windows-packaging-guide.md">windows-packaging-guide.md</a>、<a href="store-listing-template.md">store-listing-template.md</a>、<a href="release-checklist.md">release-checklist.md</a>。</div>
+        </article>
+
+        <article class="phase">
+          <div class="phase-title">Store MSIX 路线和打包</div>
+          <div class="ask"><span class="label">用户提问</span>Store 上传被拒后，希望修改为 MSIX 路线，并最终“打包应用，准备发布到 Windows App Store 中”。</div>
+          <div class="answer"><span class="label">处理过程</span>新增 Windows Application Packaging Project 和 Store 打包脚本，配置 manifest、assets、StoreUpload 模式，运行打包命令。</div>
+          <div class="result"><span class="label">交付结果</span><code>scripts/package-msix-store.ps1</code>、<code>src/ApplePictureTools.Package</code>、<code>.msixupload</code> Store 上传包。</div>
+          <div class="validation"><span class="label">验证</span>最终生成 <code>ApplePictureTools.Package_1.0.0.0_x64_bundle.msixupload</code>，大小约 97.2 MB。</div>
+        </article>
+
+        <article class="phase">
+          <div class="phase-title">编辑页和图片处理能力</div>
+          <div class="ask"><span class="label">用户提问</span>新增编辑功能，读取拍摄时间、经纬度、地址，支持 AI 描述、遮罩层、水印、裁剪、resize、颜色处理等。</div>
+          <div class="answer"><span class="label">处理过程</span>将编辑功能移到转换目录下的“编辑”页，加入单图加载、自动预览、EXIF 元数据读取、Baidu 地址解析、AI 图片描述、遮罩层、水印、裁剪、resize 和保存输出。</div>
+          <div class="result"><span class="label">交付结果</span>编辑页、预览区、右侧编辑工具、Baidu 和 AI 配置迁移到高级页。</div>
+        </article>
+
+        <article class="phase">
+          <div class="phase-title">编辑体验迭代和缺陷修复</div>
+          <div class="ask"><span class="label">用户提问</span>多轮反馈水印不显示、遮罩层不显示、裁剪失败、预览抖动、保存水印和预览不一致、字体太小、布局过重等问题。</div>
+          <div class="answer"><span class="label">处理过程</span>逐项修复水印和遮罩层独立绘制，改裁剪为按钮触发，修复坐标映射，防止预览抖动，小图不放大，大图等比缩放，增加照片尺寸显示，水印按图像比例保存，遮罩层字体可调。</div>
+          <div class="result"><span class="label">交付结果</span>更稳定的编辑预览、真实保存效果和紧凑编辑 UI。</div>
+          <div class="validation"><span class="label">验证</span>核心测试最终达到 20 个通过。</div>
+        </article>
+
+        <article class="phase">
+          <div class="phase-title">本次文档化</div>
+          <div class="ask"><span class="label">用户提问</span>“把整个 vibe coding 的过程写成 HTML 保存到 docs 中。包含提问和您的解答过程。”</div>
+          <div class="answer"><span class="label">处理过程</span>读取会话 transcript 和上下文总结，抽取主要用户提问、回答过程、实现阶段、验证结果和交付物，整理为本 HTML 文档。</div>
+          <div class="result"><span class="label">交付结果</span><code>docs/vibe-coding-process.html</code>。</div>
+        </article>
+      </div>
+    </section>
+
+    <section id="qa" class="card">
+      <h2>4. 提问与解答过程</h2>
+      <p>下面按用户提问顺序记录关键问答。为了让文档可读，每个回答保留“处理过程”和“最终动作”，不逐字复制所有中间工具日志。</p>
+      <table>
+        <thead><tr><th>#</th><th>用户提问</th><th>Copilot 解答和执行过程</th></tr></thead>
+        <tbody>
+          <tr><td>0</td><td>开发一个 Windows App 商品，用于批量转换 iPhone 的 LIVP、HEIC、HEIF/HEIV 文件。</td><td>分析产品定位、目标用户、输入输出格式和 MVP 范围，提出自动识别、批量转换、保留原文件、显示结果的产品方案。</td></tr>
+          <tr><td>1</td><td>输出需求规格说明和技术设计文档。</td><td>创建需求规格和技术设计文档，定义功能需求、非功能需求、项目结构、接口和转换流程。</td></tr>
+          <tr><td>2</td><td>开始第一版本项目构建。</td><td>搭建 .NET 8 / WinUI 3 解决方案，创建 Core、Infrastructure、App、Tests，手写 WinUI 项目并验证构建。</td></tr>
+          <tr><td>3</td><td>如何让这个 app 运行起来？</td><td>定位生成的 exe 路径，补充 README 运行命令，说明需要先用 Visual Studio MSBuild 构建。</td></tr>
+          <tr><td>4</td><td>升级 Windows App Runtime 到 2.2.0。</td><td>更新 <code>Microsoft.WindowsAppSDK</code> 到 2.2.0，处理输出文件锁，验证 <code>deps.json</code> 和测试。</td></tr>
+          <tr><td>5</td><td>第一阶段完成。</td><td>总结项目骨架、运行时升级、测试和下一阶段建议。</td></tr>
+          <tr><td>6</td><td>实现核心转换能力。</td><td>新增转换接口，安装 Magick.NET，实现 HEIC/HEIF 转 JPG、LIVP 解包、视频复制和真实编排器。</td></tr>
+          <tr><td>7</td><td>引入 5 个 Windows App skill 并自检。</td><td>创建 5 个项目级 skill，使用其检查清单审视架构、媒体管线、UX、打包和测试风险。</td></tr>
+          <tr><td>8</td><td>根据建议执行优化计划。</td><td>拆分 warning/error，严格 HEIC 文件头检测，增加测试，加入构建脚本和 DI 组合根。</td></tr>
+          <tr><td>9</td><td>优化 UI 为 iPhone 风格，添加目录、快捷键、使用说明页。</td><td>重构主界面为 NavigationView，新增转换和使用说明页，添加快捷键和需求文档更新。</td></tr>
+          <tr><td>10</td><td>设置 icon、开发者信息、GitHub repo、联系方式页。</td><td>生成应用图标，接入项目和窗口，新增联系方式页，添加作者“编码者卢布”和 GitHub 链接。</td></tr>
+          <tr><td>11</td><td>开启高级功能开发。</td><td>扩展高级功能范围，包括编辑、云同步占位、设备读取占位、PNG、视频转码、Live Photo、Store 上架等入口。</td></tr>
+          <tr><td>12</td><td>继续执行 5 个功能并添加水印。</td><td>继续落地高级能力，加入水印配置和转换/编辑相关设置。</td></tr>
+          <tr><td>13</td><td>添加 feedback 目录，反馈写入 GitHub Issues，崩溃时提供反馈按钮。</td><td>新增反馈页面和 GitHub Issues 链接，提供错误反馈入口。</td></tr>
+          <tr><td>14</td><td>GitHub repository 已创建，上传项目文件。</td><td>配置远端 GitHub 仓库并推送项目源代码。</td></tr>
+          <tr><td>15</td><td>测试后发现 6 个问题，安排计划并修复。</td><td>按问题拆解修复 UI、布局、默认选项、转换状态和体验缺陷。</td></tr>
+          <tr><td>16</td><td>优化转换页面布局，把水印和 mp4 checkbox 放入开始转换行，默认勾选子文件夹。</td><td>调整转换页布局和选项默认值，使操作区更符合 Apple 风格。</td></tr>
+          <tr><td>17</td><td>根据截图调整输出目录 grid、控件布局和进度条美化。</td><td>输出目录改为两行，加入选择输出目录按钮，重排水印、MP4、GIF/PNG 控件，改善进度显示。</td></tr>
+          <tr><td>18</td><td>完善 README，生成 Store 指导和安装包/EXE 文档。</td><td>更新 README、Store 指南、发布 checklist、打包说明和可运行程序说明。</td></tr>
+          <tr><td>19</td><td>生成 Windows App Store 需要的隐私文本。</td><td>结合本项目生成隐私政策文本，说明本地处理、AI/地图 API 和反馈数据。</td></tr>
+          <tr><td>20</td><td>生成 .msi 完整安装包。</td><td>尝试 MSI 路线，生成安装包相关脚本和文档。</td></tr>
+          <tr><td>21</td><td>提交最新源代码到 GitHub。</td><td>整理变更并提交/推送到 GitHub 仓库。</td></tr>
+          <tr><td>22</td><td>上传 Windows App Store 被报告错误，如何解决？</td><td>分析 Store 对安装包/身份/打包格式的要求，指出 MSI 路线不适合 Store 提交。</td></tr>
+          <tr><td>23</td><td>修改为 MSIX 路线，如何满足 Store 要求？</td><td>新增 Windows Application Packaging Project、Store manifest、assets 和 MSIX 打包脚本。</td></tr>
+          <tr><td>24</td><td>增加编辑功能：时间、GPS、地址、AI、遮罩层、扩展区域、裁剪、resize、变色。</td><td>设计并实现图片编辑服务、元数据读取、地址解析、AI 识别、编辑选项和保存管线。</td></tr>
+          <tr><td>25</td><td>在转换目录下面新增“编辑”页。</td><td>新增编辑页导航，将图片编辑和拍摄信息/AI 识别移入单独页面。</td></tr>
+          <tr><td>26</td><td>编辑功能修改后立即预览。</td><td>加入自动预览和防抖更新，编辑选项变化后刷新预览。</td></tr>
+          <tr><td>27</td><td>修复水印无效、鼠标裁剪、空元数据显示、地址 API。</td><td>修复水印和元数据逻辑，裁剪改为鼠标选择，空信息显示占位，加入公共地址解析策略。</td></tr>
+          <tr><td>28</td><td>水印和遮罩层仍无法显示。</td><td>深入修复 Magick.NET 绘制、字体和透明层处理，保证输出可见。</td></tr>
+          <tr><td>29</td><td>缩小左侧/右侧 panel，遮罩占照片高度 1/5，水印可移动和倾斜。</td><td>调整布局尺寸，遮罩高度按比例，水印在预览层可拖动并可调角度。</td></tr>
+          <tr><td>30</td><td>水印层和遮罩层冲突，裁剪/resize 改为 button，移除亮度/饱和/对比。</td><td>拆分水印和遮罩功能，重构裁剪和 resize 交互，移除颜色调节控件。</td></tr>
+          <tr><td>31</td><td>预览抖动、水印默认角度、裁剪失败、显示像素尺寸、小图不要拉伸。</td><td>修复预览源切换、默认水印角度、裁剪坐标映射，增加图片尺寸显示和不放大小图。</td></tr>
+          <tr><td>32</td><td>真实输出水印效果差。</td><td>让保存阶段的水印按图像真实尺寸等比例计算，使输出接近预览。</td></tr>
+          <tr><td>33</td><td>缺少时间/经纬度显示“无”，默认使用 Baidu API key。</td><td>调整元数据显示逻辑，配置默认 Baidu AK，并保留 fallback 行为。</td></tr>
+          <tr><td>34</td><td>Baidu/AI 配置移到高级页面，编辑页加手动描述，遮罩字体美化，保存等比例。</td><td>迁移配置，加入手动描述和“时间、地点、描述”遮罩行，改进保存比例。</td></tr>
+          <tr><td>35</td><td>遮罩层字体太小，添加字体调节。</td><td>新增遮罩字体大小 slider，并把字体大小传入保存管线。</td></tr>
+          <tr><td>36</td><td>图片描述 textbox 下添加 AI 生成按钮。</td><td>新增 AI 描述按钮，调用图片识别服务并回填描述。</td></tr>
+          <tr><td>37</td><td>简化编辑页说明，合并区域并可向右收缩。</td><td>精简编辑页面文案和右侧面板布局。</td></tr>
+          <tr><td>38</td><td>照片尺寸和保存文件显示移到预览下方，预览去掉圆角。</td><td>将信息区独立到预览下方，预览区取消圆角。</td></tr>
+          <tr><td>39</td><td>回顾 todos 中 4 个内容是否完成。</td><td>逐项确认四个问题已完成，并说明验证状态。</td></tr>
+          <tr><td>40</td><td>打包应用，准备发布到 Windows App Store。</td><td>检查 Store 打包脚本、manifest 和 wapproj，运行 StoreUpload 构建，生成 <code>.msixupload</code>。</td></tr>
+          <tr><td>41</td><td>把整个 vibe coding 过程写成 HTML 保存到 docs。</td><td>整理本文件，记录完整协作过程、关键问答、实现轨迹和验证结果。</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="artifacts" class="card">
+      <h2>5. 关键交付物</h2>
+      <table>
+        <thead><tr><th>类别</th><th>文件/目录</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>解决方案</td><td><code>ApplePictureTools.sln</code></td><td>主解决方案。</td></tr>
+          <tr><td>核心层</td><td><code>src/ApplePictureTools.Core</code></td><td>模型、接口、转换选项和进度状态。</td></tr>
+          <tr><td>基础设施</td><td><code>src/ApplePictureTools.Infrastructure</code></td><td>文件扫描、格式检测、转换、LIVP 解包、图片编辑、地址解析和 AI 服务。</td></tr>
+          <tr><td>WinUI App</td><td><code>src/ApplePictureTools.App</code></td><td>主窗口、转换页、编辑页、高级功能页、反馈页和使用说明。</td></tr>
+          <tr><td>Store 包项目</td><td><code>src/ApplePictureTools.Package</code></td><td>MSIX Store 上传项目和 manifest。</td></tr>
+          <tr><td>测试</td><td><code>tests/ApplePictureTools.Core.Tests</code></td><td>xUnit 测试，当前核心验证为 20 个通过。</td></tr>
+          <tr><td>构建脚本</td><td><code>build.ps1</code></td><td>本地测试和 WinUI 构建脚本。</td></tr>
+          <tr><td>Store 打包脚本</td><td><code>scripts/package-msix-store.ps1</code></td><td>生成 Partner Center 可上传的 <code>.msixupload</code>。</td></tr>
+          <tr><td>技能</td><td><code>.github/skills</code></td><td>Windows App 架构、打包、UX、媒体管线和质量测试 skill。</td></tr>
+          <tr><td>发布文档</td><td><code>docs/*.md</code></td><td>需求、技术设计、隐私政策、Store listing、发布 checklist、打包指南。</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="validation" class="card">
+      <h2>6. 验证与发布</h2>
+      <h3>常用验证命令</h3>
+      <div class="quote"><code>.\build.ps1</code></div>
+      <p>该脚本会运行测试、停止正在运行的 App 进程，避免文件锁，然后用 Visual Studio MSBuild 构建 WinUI App。</p>
+      <h3>Store 打包命令</h3>
+      <div class="quote"><code>.\scripts\package-msix-store.ps1 -Configuration Release -Platform x64 -Version 1.0.0.0</code></div>
+      <p>最终生成的 Store 上传包路径为：</p>
+      <div class="quote"><code>src\ApplePictureTools.Package\AppPackages\ApplePictureTools.Package_1.0.0.0_x64_bundle.msixupload</code></div>
+      <h3>验证结果摘要</h3>
+      <ul>
+        <li>核心测试最终达到 <code>20 passed / 0 failed</code>。</li>
+        <li>WinUI App Release x64 构建成功。</li>
+        <li>Store MSIX Upload package 构建成功。</li>
+        <li>构建过程中的 <code>PRI249 Invalid qualifier</code> warning 来自 Magick.NET 依赖目录名，不影响包生成。</li>
+      </ul>
+    </section>
+
+    <section id="lessons" class="card">
+      <h2>7. 经验总结</h2>
+      <table>
+        <thead><tr><th>主题</th><th>经验</th></tr></thead>
+        <tbody>
+          <tr><td>WinUI 构建</td><td>WinUI 3 App 不适合只依赖普通 <code>dotnet build</code>，本机使用 Visual Studio MSBuild 更可靠。</td></tr>
+          <tr><td>Store 发布</td><td>Windows App Store 更适合 MSIX / MSIX Upload 路线，MSI 更适合站外分发。</td></tr>
+          <tr><td>HEIC/HEIF</td><td>不能只看扩展名，应结合 HEIF <code>ftyp</code> 文件头和实际解码验证。</td></tr>
+          <tr><td>LIVP</td><td>LIVP 可按 ZIP 容器处理，但要允许只含图片或只含视频的部分成功情况。</td></tr>
+          <tr><td>水印和遮罩</td><td>预览层和保存层必须分别处理，并让保存按真实图像像素等比例计算。</td></tr>
+          <tr><td>用户反馈</td><td>持续测试反馈比一次性设计更有效，尤其是图片编辑这种强视觉功能。</td></tr>
+          <tr><td>文档</td><td>功能变化后及时更新 README、需求文档和发布指南，能减少后续回忆成本。</td></tr>
+        </tbody>
+      </table>
+      <p class="small">本文由 GitHub Copilot 根据当前会话 transcript、项目文件和最终上下文整理生成，保存于 <code>docs/vibe-coding-process.html</code>。</p>
+    </section>
+  </main>
+</body>
+</html>

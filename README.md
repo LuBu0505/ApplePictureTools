@@ -116,7 +116,7 @@ dotnet test tests\ApplePictureTools.Core.Tests\ApplePictureTools.Core.Tests.cspr
 | --- | --- | --- |
 | 直接 exe / 文件夹运行 | 内测、自用、快速分发 | 最简单；目标机器需安装 Windows App Runtime 2.2 |
 | 安装包 | 对外分发、企业内部分发 | 可使用 Inno Setup / WiX 将发布文件夹打包为安装程序 |
-| Microsoft Store / MSIX | 正式商店上架 | 需要 MSIX 包、Store listing、隐私政策、截图和认证检查 |
+| Microsoft Store / MSIX | 正式商店上架 | 使用 `ApplePictureTools.Package` 生成 `.msixupload`，提交到 Partner Center |
 
 详细步骤见：
 
@@ -148,6 +148,27 @@ artifacts\ApplePictureTools-1.0.0-Release-x64.zip
 
 ```text
 artifacts\ApplePictureTools-1.0.0-Release-x64.msi
+```
+
+生成 Microsoft Store 上传包：
+
+```powershell
+.\scripts\package-msix-store.ps1 -Configuration Release -Platform x64 -Version 1.0.0.0
+```
+
+如果 Partner Center 中的 Package identity / Publisher 与默认值不同，使用保留应用名称页面提供的值覆盖：
+
+```powershell
+.\scripts\package-msix-store.ps1 -Configuration Release -Platform x64 -Version 1.0.0.0 `
+	-PackageIdentityName "D06CE659.53800A46B5229" `
+	-Publisher "CN=AB248E19-5FDB-4371-81C5-A797E27FDFF5" `
+	-PublisherDisplayName "编码者卢布"
+```
+
+输出位置：
+
+```text
+src\ApplePictureTools.Package\AppPackages\...\*.msixupload
 ```
 
 ## Feedback

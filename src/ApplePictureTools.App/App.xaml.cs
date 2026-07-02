@@ -1,9 +1,11 @@
 using ApplePictureTools.App.ViewModels;
 using ApplePictureTools.Core.Abstractions;
+using ApplePictureTools.Infrastructure.Ai;
 using ApplePictureTools.Infrastructure.Conversion;
 using ApplePictureTools.Infrastructure.Detection;
 using ApplePictureTools.Infrastructure.FileSystem;
 using ApplePictureTools.Infrastructure.Imaging;
+using ApplePictureTools.Infrastructure.Location;
 using ApplePictureTools.Infrastructure.Livp;
 using ApplePictureTools.Infrastructure.Video;
 using Microsoft.Extensions.DependencyInjection;
@@ -46,6 +48,9 @@ public partial class App : Application
         services.AddSingleton<IFileScanner, FileScanner>();
         services.AddSingleton<IFormatDetector, FormatDetector>();
         services.AddSingleton<IImageConverter, ImageConverter>();
+        services.AddSingleton<IPhotoMetadataReader, PhotoMetadataReader>();
+        services.AddSingleton<ILocationResolver, BaiduLocationResolver>();
+        services.AddSingleton<IImageContentRecognizer, OpenAiCompatibleImageContentRecognizer>();
         services.AddSingleton<ILivpExtractor, LivpExtractor>();
         services.AddSingleton<IVideoProcessor, VideoProcessor>();
         services.AddSingleton<IOutputPathService, OutputPathService>();

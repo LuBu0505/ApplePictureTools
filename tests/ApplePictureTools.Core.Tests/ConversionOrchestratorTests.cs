@@ -79,6 +79,42 @@ public sealed class ConversionOrchestratorTests
         Assert.Equal("编码者卢布", imageConverter.LastEditOptions?.WatermarkText);
     }
 
+    [Fact]
+    public async Task ConvertAsync_AddsMetadataOverlayText_WhenEnabled()
+    {
+        using var temp = new TemporaryDirectory();
+        var sourcePath = temp.CreateFile("IMG_0001.heic", CreateHeifHeader("heic"));
+        var item = new ConversionItem { SourcePath = sourcePath };
+        var imageConverter = new FakeImageConverter();
+        var orchestrator = CreateOrchestrator(
+            imageConverter: imageConverter,
+            photoMetadataReader: new FakePhotoMetadataReader(new PhotoMetadata
+            {
+                TakenAt = new DateTimeOffset(2026, 7, 2, 8, 30, 0, TimeSpan.Zero),
+                Latitude = 39.908823,
+                Longitude = 116.397470
+            }),
+            locationResolver: new FakeLocationResolver("北京市东城区"),
+            imageContentRecognizer: new FakeImageContentRecognizer("一张城市照片"));
+
+        await orchestrator.ConvertAsync(
+            [item],
+            new ConversionOptions
+            {
+                OutputDirectory = temp.Path,
+                ImageEdits = new ImageEditOptions { EnableMetadataOverlay = true },
+                BaiduMap = new BaiduMapOptions { EnableAddressLookup = true, ApiKey = "fake" },
+                AiRecognition = new AiRecognitionOptions { EnableRecognition = true, Endpoint = "https://example.test", ApiKey = "fake" }
+            },
+            new Progress<ConversionProgress>(),
+            CancellationToken.None);
+
+        Assert.True(imageConverter.LastEditOptions?.EnableMetadataOverlay);
+        Assert.Contains("拍摄时间", imageConverter.LastEditOptions?.MetadataOverlayText);
+        Assert.Contains("北京市东城区", imageConverter.LastEditOptions?.MetadataOverlayText);
+        Assert.Contains("一张城市照片", imageConverter.LastEditOptions?.MetadataOverlayText);
+    }
+
 
     [Fact]
     public async Task ConvertAsync_ConvertsLivpJpegImage_WhenImageEditsAreEnabled()
@@ -189,13 +225,21 @@ public sealed class ConversionOrchestratorTests
         Assert.Contains(item.OutputPaths, path => path.EndsWith(".jpg", StringComparison.OrdinalIgnoreCase));
     }
 
-    private static ConversionOrchestrator CreateOrchestrator(IImageConverter? imageConverter = null, IVideoProcessor? videoProcessor = null)
+    private static ConversionOrchestrator CreateOrchestrator(
+        IImageConverter? imageConverter = null,
+        IVideoProcessor? videoProcessor = null,
+        IPhotoMetadataReader? photoMetadataReader = null,
+        ILocationResolver? locationResolver = null,
+        IImageContentRecognizer? imageContentRecognizer = null)
         => new(
             new FormatDetector(),
             imageConverter ?? new ImageConverter(),
             new LivpExtractor(),
             videoProcessor ?? new VideoProcessor(),
-            new OutputPathService());
+            new OutputPathService(),
+            photoMetadataReader ?? new FakePhotoMetadataReader(new PhotoMetadata()),
+            locationResolver ?? new FakeLocationResolver(null),
+            imageContentRecognizer ?? new FakeImageContentRecognizer(null));
 
     private static void CreateLivp(string livpPath, bool includeImage = true, bool includeVideo = true)
     {
@@ -274,5 +318,23 @@ public sealed class ConversionOrchestratorTests
             await File.WriteAllBytesAsync(outputPath, [1, 2, 3, 4], cancellationToken);
             return outputPath;
         }
+    }
+
+    private sealed class FakePhotoMetadataReader(PhotoMetadata metadata) : IPhotoMetadataReader
+    {
+        public Task<PhotoMetadata> ReadAsync(string imagePath, CancellationToken cancellationToken)
+            => Task.FromResult(metadata);
+    }
+
+    private sealed class FakeLocationResolver(string? address) : ILocationResolver
+    {
+        public Task<string?> ResolveAddressAsync(double latitude, double longitude, BaiduMapOptions options, CancellationToken cancellationToken)
+            => Task.FromResult(address);
+    }
+
+    private sealed class FakeImageContentRecognizer(string? description) : IImageContentRecognizer
+    {
+        public Task<string?> RecognizeAsync(string imagePath, AiRecognitionOptions options, CancellationToken cancellationToken)
+            => Task.FromResult(description);
     }
 }

@@ -8,7 +8,10 @@ public sealed class ConversionOrchestrator(
     IImageConverter imageConverter,
     ILivpExtractor livpExtractor,
     IVideoProcessor videoProcessor,
-    IOutputPathService outputPathService) : IConversionOrchestrator
+    IOutputPathService outputPathService,
+    IPhotoMetadataReader photoMetadataReader,
+    ILocationResolver locationResolver,
+    IImageContentRecognizer imageContentRecognizer) : IConversionOrchestrator
 {
     public async Task ConvertAsync(
         IReadOnlyList<ConversionItem> items,
@@ -212,16 +215,83 @@ public sealed class ConversionOrchestrator(
         CancellationToken cancellationToken)
     {
         var outputExtension = options.ImageOutputFormat == ImageOutputFormat.Png ? ".png" : ".jpg";
+        var editOptions = await BuildImageEditOptionsAsync(sourcePath, options, cancellationToken).ConfigureAwait(false);
         var convertedPath = await imageConverter.ConvertAsync(
             sourcePath,
             outputPathService.GetAvailableFilePath(outputDirectory, baseFileName, outputExtension),
             options.ImageOutputFormat,
-            options.ImageEdits,
+            editOptions,
             options.JpegQuality,
             cancellationToken).ConfigureAwait(false);
 
         item.OutputPaths.Add(convertedPath);
     }
+
+    private async Task<ImageEditOptions> BuildImageEditOptionsAsync(
+        string sourcePath,
+        ConversionOptions options,
+        CancellationToken cancellationToken)
+    {
+        if (!options.ImageEdits.EnableMetadataOverlay)
+        {
+            return options.ImageEdits;
+        }
+
+        var metadata = await photoMetadataReader.ReadAsync(sourcePath, cancellationToken).ConfigureAwait(false);
+        var lines = new List<string>
+        {
+            metadata.TakenAt is { } takenAt
+                ? $"拍摄时间：{takenAt.LocalDateTime:yyyy-MM-dd HH:mm:ss}"
+                : "拍摄时间：无"
+        };
+
+        if (metadata.Latitude is { } latitude && metadata.Longitude is { } longitude)
+        {
+            lines.Add($"经纬度：{latitude:F6}, {longitude:F6}");
+            var address = await locationResolver.ResolveAddressAsync(latitude, longitude, options.BaiduMap, cancellationToken)
+                .ConfigureAwait(false);
+            lines.Add(string.IsNullOrWhiteSpace(address) ? "地点：无" : $"地点：{address}");
+        }
+        else
+        {
+            lines.Add("经纬度：无");
+            lines.Add("地点：无");
+        }
+
+        var imageDescription = await imageContentRecognizer.RecognizeAsync(sourcePath, options.AiRecognition, cancellationToken)
+            .ConfigureAwait(false);
+        if (!string.IsNullOrWhiteSpace(imageDescription))
+        {
+            lines.Add($"AI识别：{imageDescription}");
+        }
+
+        return CopyImageEditOptions(options.ImageEdits, string.Join(Environment.NewLine, lines));
+    }
+
+    private static ImageEditOptions CopyImageEditOptions(ImageEditOptions source, string metadataOverlayText)
+        => new()
+        {
+            RotationDegrees = source.RotationDegrees,
+            MaxWidth = source.MaxWidth,
+            MaxHeight = source.MaxHeight,
+            EnableCrop = source.EnableCrop,
+            CropX = source.CropX,
+            CropY = source.CropY,
+            CropWidth = source.CropWidth,
+            CropHeight = source.CropHeight,
+            ColorMode = source.ColorMode,
+            Brightness = source.Brightness,
+            Contrast = source.Contrast,
+            Saturation = source.Saturation,
+            WatermarkText = source.WatermarkText,
+            WatermarkFontSize = source.WatermarkFontSize,
+            EnableMetadataOverlay = source.EnableMetadataOverlay,
+            MetadataDisplayMode = source.MetadataDisplayMode,
+            MetadataOverlayOpacity = source.MetadataOverlayOpacity,
+            MetadataFontSize = source.MetadataFontSize,
+            MetadataExtensionHeight = source.MetadataExtensionHeight,
+            MetadataOverlayText = metadataOverlayText
+        };
 
     private static string GetWorkingDirectory(Guid itemId)
         => Path.Combine(
@@ -231,7 +301,16 @@ public sealed class ConversionOrchestrator(
             itemId.ToString("N"));
 
     private static bool HasImageEdits(ImageEditOptions editOptions)
-        => editOptions.RotationDegrees != 0 || !string.IsNullOrWhiteSpace(editOptions.WatermarkText);
+        => editOptions.RotationDegrees != 0 ||
+           editOptions.MaxWidth > 0 ||
+           editOptions.MaxHeight > 0 ||
+           editOptions.EnableCrop ||
+           editOptions.ColorMode != ImageColorMode.Original ||
+           editOptions.Brightness != 0 ||
+           editOptions.Contrast != 0 ||
+           editOptions.Saturation != 0 ||
+           editOptions.EnableMetadataOverlay ||
+           !string.IsNullOrWhiteSpace(editOptions.WatermarkText);
 
     private static void TryDeleteDirectory(string directory)
     {

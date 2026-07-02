@@ -7,8 +7,14 @@ namespace ApplePictureTools.App.ViewModels;
 public sealed class MainViewModel(
     IFileScanner fileScanner,
     IFormatDetector formatDetector,
-    IConversionOrchestrator conversionOrchestrator) : ObservableObject
+    IConversionOrchestrator conversionOrchestrator,
+    IImageConverter imageConverter,
+    IPhotoMetadataReader photoMetadataReader,
+    ILocationResolver locationResolver,
+    IImageContentRecognizer imageContentRecognizer) : ObservableObject
 {
+    private const string DefaultBaiduMapApiKey = "1ca21cccbd17d40a77a455cabf1d26ba";
+
     private readonly Dictionary<Guid, ConversionItemViewModel> itemsById = [];
     private CancellationTokenSource? conversionCancellation;
     private string? outputDirectory;
@@ -19,6 +25,37 @@ public sealed class MainViewModel(
     private int selectedRotationIndex;
     private bool enableWatermark;
     private string? watermarkText;
+    private double watermarkXRatio = 0.78;
+    private double watermarkYRatio = 0.82;
+    private int watermarkAngle;
+    private bool enableMetadataOverlay;
+    private int selectedMetadataDisplayModeIndex;
+    private int metadataOverlayOpacity = 58;
+    private int metadataFontSize = 28;
+    private string? manualImageDescription;
+    private bool enableAddressLookup;
+    private string? baiduMapApiKey = DefaultBaiduMapApiKey;
+    private bool enableAiRecognition;
+    private string? aiProviderName = "OpenAI Compatible";
+    private string? aiEndpoint;
+    private string? aiApiKey;
+    private string aiModel = "gpt-4o-mini";
+    private string aiPrompt = "请用一句简短中文描述这张照片的主要内容。";
+    private bool enableCrop;
+    private string? cropX;
+    private string? cropY;
+    private string? cropWidth;
+    private string? cropHeight;
+    private string? resizeMaxWidth;
+    private string? resizeMaxHeight;
+    private int selectedColorModeIndex;
+    private int brightness;
+    private int contrast;
+    private int saturation;
+    private string? editorSourcePath;
+    private string? editorPreviewPath;
+    private string? editorOutputPath;
+    private string editorStatusMessage = "选择一张图片后开始编辑。";
     private int selectedVideoPresetIndex = 1;
     private int selectedVideoCrfIndex = 1;
     private int selectedLivePhotoOutputModeIndex;
@@ -65,8 +102,252 @@ public sealed class MainViewModel(
     public string? WatermarkText
     {
         get => watermarkText;
-        set => SetProperty(ref watermarkText, value);
+        set
+        {
+            if (SetProperty(ref watermarkText, value))
+            {
+                OnPropertyChanged(nameof(WatermarkPreviewText));
+            }
+        }
     }
+
+    public string WatermarkPreviewText => string.IsNullOrWhiteSpace(WatermarkText) ? "水印" : WatermarkText;
+
+    public double WatermarkXRatio
+    {
+        get => watermarkXRatio;
+        set => SetProperty(ref watermarkXRatio, Math.Clamp(value, 0, 1));
+    }
+
+    public double WatermarkYRatio
+    {
+        get => watermarkYRatio;
+        set => SetProperty(ref watermarkYRatio, Math.Clamp(value, 0, 1));
+    }
+
+    public int WatermarkAngle
+    {
+        get => watermarkAngle;
+        set => SetProperty(ref watermarkAngle, Math.Clamp(value, -45, 45));
+    }
+
+    public bool EnableMetadataOverlay
+    {
+        get => enableMetadataOverlay;
+        set => SetProperty(ref enableMetadataOverlay, value);
+    }
+
+    public int SelectedMetadataDisplayModeIndex
+    {
+        get => selectedMetadataDisplayModeIndex;
+        set => SetProperty(ref selectedMetadataDisplayModeIndex, value);
+    }
+
+    public int MetadataOverlayOpacity
+    {
+        get => metadataOverlayOpacity;
+        set => SetProperty(ref metadataOverlayOpacity, Math.Clamp(value, 10, 90));
+    }
+
+    public int MetadataFontSize
+    {
+        get => metadataFontSize;
+        set => SetProperty(ref metadataFontSize, Math.Clamp(value, 12, 64));
+    }
+
+    public string? ManualImageDescription
+    {
+        get => manualImageDescription;
+        set => SetProperty(ref manualImageDescription, value);
+    }
+
+    public bool EnableAddressLookup
+    {
+        get => enableAddressLookup;
+        set => SetProperty(ref enableAddressLookup, value);
+    }
+
+    public string? BaiduMapApiKey
+    {
+        get => baiduMapApiKey;
+        set => SetProperty(ref baiduMapApiKey, value);
+    }
+
+    public bool EnableAiRecognition
+    {
+        get => enableAiRecognition;
+        set => SetProperty(ref enableAiRecognition, value);
+    }
+
+    public string? AiProviderName
+    {
+        get => aiProviderName;
+        set => SetProperty(ref aiProviderName, value);
+    }
+
+    public string? AiEndpoint
+    {
+        get => aiEndpoint;
+        set => SetProperty(ref aiEndpoint, value);
+    }
+
+    public string? AiApiKey
+    {
+        get => aiApiKey;
+        set => SetProperty(ref aiApiKey, value);
+    }
+
+    public string AiModel
+    {
+        get => aiModel;
+        set => SetProperty(ref aiModel, string.IsNullOrWhiteSpace(value) ? "gpt-4o-mini" : value);
+    }
+
+    public string AiPrompt
+    {
+        get => aiPrompt;
+        set => SetProperty(ref aiPrompt, string.IsNullOrWhiteSpace(value) ? "请用一句简短中文描述这张照片的主要内容。" : value);
+    }
+
+    public bool EnableCrop
+    {
+        get => enableCrop;
+        set
+        {
+            if (SetProperty(ref enableCrop, value))
+            {
+                OnPropertyChanged(nameof(CropSelectionText));
+            }
+        }
+    }
+
+    public string? CropX
+    {
+        get => cropX;
+        set
+        {
+            if (SetProperty(ref cropX, value))
+            {
+                OnPropertyChanged(nameof(CropSelectionText));
+            }
+        }
+    }
+
+    public string? CropY
+    {
+        get => cropY;
+        set
+        {
+            if (SetProperty(ref cropY, value))
+            {
+                OnPropertyChanged(nameof(CropSelectionText));
+            }
+        }
+    }
+
+    public string? CropWidth
+    {
+        get => cropWidth;
+        set
+        {
+            if (SetProperty(ref cropWidth, value))
+            {
+                OnPropertyChanged(nameof(CropSelectionText));
+            }
+        }
+    }
+
+    public string? CropHeight
+    {
+        get => cropHeight;
+        set
+        {
+            if (SetProperty(ref cropHeight, value))
+            {
+                OnPropertyChanged(nameof(CropSelectionText));
+            }
+        }
+    }
+
+    public string? ResizeMaxWidth
+    {
+        get => resizeMaxWidth;
+        set => SetProperty(ref resizeMaxWidth, value);
+    }
+
+    public string? ResizeMaxHeight
+    {
+        get => resizeMaxHeight;
+        set => SetProperty(ref resizeMaxHeight, value);
+    }
+
+    public int SelectedColorModeIndex
+    {
+        get => selectedColorModeIndex;
+        set => SetProperty(ref selectedColorModeIndex, value);
+    }
+
+    public int Brightness
+    {
+        get => brightness;
+        set => SetProperty(ref brightness, Math.Clamp(value, -80, 80));
+    }
+
+    public int Contrast
+    {
+        get => contrast;
+        set => SetProperty(ref contrast, Math.Clamp(value, -80, 80));
+    }
+
+    public int Saturation
+    {
+        get => saturation;
+        set => SetProperty(ref saturation, Math.Clamp(value, -80, 80));
+    }
+
+    public string? EditorSourcePath
+    {
+        get => editorSourcePath;
+        private set
+        {
+            if (SetProperty(ref editorSourcePath, value))
+            {
+                OnPropertyChanged(nameof(EditorFileName));
+                OnPropertyChanged(nameof(CanEditImage));
+            }
+        }
+    }
+
+    public string? EditorPreviewPath
+    {
+        get => editorPreviewPath;
+        private set => SetProperty(ref editorPreviewPath, value);
+    }
+
+    public string? EditorOutputPath
+    {
+        get => editorOutputPath;
+        private set
+        {
+            if (SetProperty(ref editorOutputPath, value))
+            {
+                OnPropertyChanged(nameof(EditorOutputPathText));
+            }
+        }
+    }
+
+    public string EditorStatusMessage
+    {
+        get => editorStatusMessage;
+        private set => SetProperty(ref editorStatusMessage, value);
+    }
+
+    public string EditorFileName => string.IsNullOrWhiteSpace(EditorSourcePath) ? "未选择图片" : Path.GetFileName(EditorSourcePath);
+    public string EditorOutputPathText => string.IsNullOrWhiteSpace(EditorOutputPath) ? "保存文件：未保存" : $"保存文件：{EditorOutputPath}";
+    public bool CanEditImage => !string.IsNullOrWhiteSpace(EditorSourcePath) && File.Exists(EditorSourcePath);
+    public string CropSelectionText => EnableCrop && ParsePositiveInt(CropWidth) > 0 && ParsePositiveInt(CropHeight) > 0
+        ? $"选区：X {ParseNonNegativeInt(CropX)}, Y {ParseNonNegativeInt(CropY)}, {ParsePositiveInt(CropWidth)} x {ParsePositiveInt(CropHeight)}"
+        : "未选择裁剪区域";
 
     public int SelectedVideoPresetIndex
     {
@@ -182,16 +463,20 @@ public sealed class MainViewModel(
             {
                 OutputDirectory = OutputDirectory,
                 ImageOutputFormat = SelectedImageOutputFormatIndex == 1 ? ImageOutputFormat.Png : ImageOutputFormat.Jpeg,
-                ImageEdits = new ImageEditOptions
+                ImageEdits = BuildCurrentImageEditOptions(),
+                BaiduMap = new BaiduMapOptions
                 {
-                    RotationDegrees = SelectedRotationIndex switch
-                    {
-                        1 => 90,
-                        2 => 180,
-                        3 => 270,
-                        _ => 0
-                    },
-                    WatermarkText = EnableWatermark ? WatermarkText : null
+                    EnableAddressLookup = EnableAddressLookup,
+                    ApiKey = BaiduMapApiKey
+                },
+                AiRecognition = new AiRecognitionOptions
+                {
+                    EnableRecognition = EnableAiRecognition,
+                    ProviderName = AiProviderName,
+                    Endpoint = AiEndpoint,
+                    ApiKey = AiApiKey,
+                    Model = AiModel,
+                    Prompt = AiPrompt
                 },
                 ConvertMovToMp4 = ConvertMovToMp4,
                 VideoTranscode = new VideoTranscodeOptions
@@ -264,6 +549,285 @@ public sealed class MainViewModel(
         await AddInputPathsAsync(candidateFolders);
     }
 
+    public Task LoadEditorImageAsync(string imagePath)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(imagePath);
+
+        EditorSourcePath = imagePath;
+        EditorPreviewPath = imagePath;
+        EditorOutputPath = null;
+        EditorStatusMessage = "图片已加载，调整编辑参数会自动更新预览。";
+        return Task.CompletedTask;
+    }
+
+    public async Task<string> UpdateEditorPreviewAsync(CancellationToken cancellationToken = default)
+    {
+        if (!CanEditImage || EditorSourcePath is null)
+        {
+            throw new InvalidOperationException("请先选择一张图片。");
+        }
+
+        var previewDirectory = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "ApplePictureTools",
+            "EditorPreview");
+        Directory.CreateDirectory(previewDirectory);
+
+        var previewPath = Path.Combine(previewDirectory, $"preview-{Guid.NewGuid():N}.jpg");
+        var editOptions = await BuildEditorImageEditOptionsAsync(EditorSourcePath, includeWatermark: false, cancellationToken).ConfigureAwait(false);
+        await imageConverter.ConvertAsync(EditorSourcePath, previewPath, ImageOutputFormat.Jpeg, editOptions, 90, cancellationToken)
+            .ConfigureAwait(false);
+
+        EditorPreviewPath = previewPath;
+        EditorStatusMessage = "预览已更新。";
+        return previewPath;
+    }
+
+    public async Task<string> SaveEditorImageAsync(CancellationToken cancellationToken = default)
+    {
+        if (!CanEditImage || EditorSourcePath is null)
+        {
+            throw new InvalidOperationException("请先选择一张图片。");
+        }
+
+        var sourceDirectory = Path.GetDirectoryName(EditorSourcePath) ?? Environment.GetFolderPath(Environment.SpecialFolder.MyPictures);
+        var outputDirectory = string.IsNullOrWhiteSpace(OutputDirectory)
+            ? Path.Combine(sourceDirectory, "Edited")
+            : OutputDirectory;
+        Directory.CreateDirectory(outputDirectory);
+
+        var extension = SelectedImageOutputFormatIndex == 1 ? ".png" : ".jpg";
+        var outputPath = GetAvailableEditorOutputPath(outputDirectory, Path.GetFileNameWithoutExtension(EditorSourcePath), extension);
+        var editOptions = await BuildEditorImageEditOptionsAsync(EditorSourcePath, includeWatermark: true, cancellationToken).ConfigureAwait(false);
+        var savedPath = await imageConverter.ConvertAsync(
+                EditorSourcePath,
+                outputPath,
+                SelectedImageOutputFormatIndex == 1 ? ImageOutputFormat.Png : ImageOutputFormat.Jpeg,
+                editOptions,
+                90,
+                cancellationToken)
+            .ConfigureAwait(false);
+
+        EditorPreviewPath = savedPath;
+        EditorOutputPath = savedPath;
+        EditorStatusMessage = "保存完成。";
+        return savedPath;
+    }
+
+    public async Task GenerateEditorImageDescriptionAsync(CancellationToken cancellationToken = default)
+    {
+        if (!CanEditImage || EditorSourcePath is null)
+        {
+            throw new InvalidOperationException("请先选择一张图片。");
+        }
+
+        EditorStatusMessage = "正在调用 AI 生成图片描述。";
+        var description = await imageContentRecognizer.RecognizeAsync(
+                EditorSourcePath,
+                new AiRecognitionOptions
+                {
+                    EnableRecognition = true,
+                    ProviderName = AiProviderName,
+                    Endpoint = AiEndpoint,
+                    ApiKey = AiApiKey,
+                    Model = AiModel,
+                    Prompt = AiPrompt
+                },
+                cancellationToken)
+            .ConfigureAwait(false);
+
+        if (string.IsNullOrWhiteSpace(description))
+        {
+            throw new InvalidOperationException("AI 没有返回可用的图片描述，请检查高级功能中的 AI 配置。");
+        }
+
+        ManualImageDescription = description.Trim();
+        EditorStatusMessage = "AI 图片描述已生成，正在更新预览。";
+    }
+
+    public void ReportEditorPreviewError(string message)
+    {
+        EditorStatusMessage = $"自动预览失败：{message}";
+    }
+
+    public void BeginEditorCropSelection()
+    {
+        EditorStatusMessage = "请在左侧预览图上拖拽选择要保留的裁剪区域。";
+    }
+
+    public void ApplyEditorCropSelection(int x, int y, int width, int height)
+    {
+        CropX = Math.Max(0, x).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        CropY = Math.Max(0, y).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        CropWidth = Math.Max(1, width).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        CropHeight = Math.Max(1, height).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        EnableCrop = true;
+        EditorStatusMessage = "裁剪区域已选择，正在更新预览。";
+    }
+
+    public void ClearEditorCropSelection()
+    {
+        EnableCrop = false;
+        CropX = null;
+        CropY = null;
+        CropWidth = null;
+        CropHeight = null;
+        EditorStatusMessage = "裁剪区域已清除。";
+    }
+
+    private ImageEditOptions BuildCurrentImageEditOptions()
+        => new()
+        {
+            RotationDegrees = SelectedRotationIndex switch
+            {
+                1 => 90,
+                2 => 180,
+                3 => 270,
+                _ => 0
+            },
+            MaxWidth = ParsePositiveInt(ResizeMaxWidth),
+            MaxHeight = ParsePositiveInt(ResizeMaxHeight),
+            EnableCrop = EnableCrop,
+            CropX = ParseNonNegativeInt(CropX),
+            CropY = ParseNonNegativeInt(CropY),
+            CropWidth = ParsePositiveInt(CropWidth),
+            CropHeight = ParsePositiveInt(CropHeight),
+            ColorMode = SelectedColorModeIndex switch
+            {
+                1 => ImageColorMode.Grayscale,
+                2 => ImageColorMode.Sepia,
+                3 => ImageColorMode.Warm,
+                4 => ImageColorMode.Cool,
+                _ => ImageColorMode.Original
+            },
+            Brightness = 0,
+            Contrast = 0,
+            Saturation = 0,
+            WatermarkText = EnableWatermark ? WatermarkText : null,
+            WatermarkXRatio = WatermarkXRatio,
+            WatermarkYRatio = WatermarkYRatio,
+            WatermarkAngle = WatermarkAngle,
+            EnableMetadataOverlay = EnableMetadataOverlay,
+            MetadataDisplayMode = SelectedMetadataDisplayModeIndex == 1 ? MetadataDisplayMode.ExtendCanvas : MetadataDisplayMode.TransparentOverlay,
+            MetadataOverlayOpacity = MetadataOverlayOpacity / 100d,
+            MetadataFontSize = MetadataFontSize
+        };
+
+    private async Task<ImageEditOptions> BuildEditorImageEditOptionsAsync(string sourcePath, bool includeWatermark, CancellationToken cancellationToken)
+    {
+        var editOptions = BuildCurrentImageEditOptions();
+        if (!includeWatermark)
+        {
+            editOptions = new ImageEditOptions
+            {
+                RotationDegrees = editOptions.RotationDegrees,
+                MaxWidth = editOptions.MaxWidth,
+                MaxHeight = editOptions.MaxHeight,
+                EnableCrop = editOptions.EnableCrop,
+                CropX = editOptions.CropX,
+                CropY = editOptions.CropY,
+                CropWidth = editOptions.CropWidth,
+                CropHeight = editOptions.CropHeight,
+                ColorMode = editOptions.ColorMode,
+                Brightness = editOptions.Brightness,
+                Contrast = editOptions.Contrast,
+                Saturation = editOptions.Saturation,
+                EnableMetadataOverlay = editOptions.EnableMetadataOverlay,
+                MetadataDisplayMode = editOptions.MetadataDisplayMode,
+                MetadataOverlayOpacity = editOptions.MetadataOverlayOpacity,
+                MetadataFontSize = editOptions.MetadataFontSize
+            };
+        }
+
+        if (!editOptions.EnableMetadataOverlay)
+        {
+            return editOptions;
+        }
+
+        var metadata = await photoMetadataReader.ReadAsync(sourcePath, cancellationToken).ConfigureAwait(false);
+        var takenAtText = metadata.TakenAt is { } takenAt
+            ? takenAt.LocalDateTime.ToString("yyyy-MM-dd HH:mm:ss")
+            : "无";
+        var locationText = "无";
+
+        if (metadata.Latitude is { } latitude && metadata.Longitude is { } longitude)
+        {
+            var address = await locationResolver.ResolveAddressAsync(
+                    latitude,
+                    longitude,
+                    new BaiduMapOptions { EnableAddressLookup = EnableAddressLookup, ApiKey = BaiduMapApiKey },
+                    cancellationToken)
+                .ConfigureAwait(false);
+            if (!string.IsNullOrWhiteSpace(address))
+            {
+                locationText = address;
+            }
+            else
+            {
+                locationText = $"{latitude:F6}, {longitude:F6}";
+            }
+        }
+
+        var descriptionText = string.IsNullOrWhiteSpace(ManualImageDescription)
+            ? "无"
+            : ManualImageDescription.Trim();
+
+        if (string.IsNullOrWhiteSpace(ManualImageDescription))
+        {
+            var aiDescription = await imageContentRecognizer.RecognizeAsync(
+                    sourcePath,
+                    new AiRecognitionOptions
+                    {
+                        EnableRecognition = EnableAiRecognition,
+                        ProviderName = AiProviderName,
+                        Endpoint = AiEndpoint,
+                        ApiKey = AiApiKey,
+                        Model = AiModel,
+                        Prompt = AiPrompt
+                    },
+                    cancellationToken)
+                .ConfigureAwait(false);
+            if (!string.IsNullOrWhiteSpace(aiDescription))
+            {
+                descriptionText = aiDescription;
+            }
+        }
+
+        var lines = new List<string>
+        {
+            $"时间：{takenAtText}",
+            $"地点：{locationText}",
+            $"描述：{descriptionText}"
+        };
+
+        return new ImageEditOptions
+        {
+            RotationDegrees = editOptions.RotationDegrees,
+            MaxWidth = editOptions.MaxWidth,
+            MaxHeight = editOptions.MaxHeight,
+            EnableCrop = editOptions.EnableCrop,
+            CropX = editOptions.CropX,
+            CropY = editOptions.CropY,
+            CropWidth = editOptions.CropWidth,
+            CropHeight = editOptions.CropHeight,
+            ColorMode = editOptions.ColorMode,
+            Brightness = editOptions.Brightness,
+            Contrast = editOptions.Contrast,
+            Saturation = editOptions.Saturation,
+            WatermarkText = editOptions.WatermarkText,
+            WatermarkFontSize = editOptions.WatermarkFontSize,
+            WatermarkXRatio = editOptions.WatermarkXRatio,
+            WatermarkYRatio = editOptions.WatermarkYRatio,
+            WatermarkAngle = editOptions.WatermarkAngle,
+            EnableMetadataOverlay = editOptions.EnableMetadataOverlay,
+            MetadataDisplayMode = editOptions.MetadataDisplayMode,
+            MetadataOverlayOpacity = editOptions.MetadataOverlayOpacity,
+            MetadataFontSize = editOptions.MetadataFontSize,
+            MetadataExtensionHeight = editOptions.MetadataExtensionHeight,
+            MetadataOverlayText = string.Join(Environment.NewLine, lines)
+        };
+    }
+
     private static IReadOnlyList<string> GetKnownCloudSyncFolders()
     {
         var userProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
@@ -319,6 +883,28 @@ public sealed class MainViewModel(
             : Path.GetDirectoryName(firstPath) ?? firstPath;
 
         return Path.Combine(baseDirectory, "Converted");
+    }
+
+    private static int ParsePositiveInt(string? value)
+        => int.TryParse(value, out var number) && number > 0 ? number : 0;
+
+    private static int ParseNonNegativeInt(string? value)
+        => int.TryParse(value, out var number) && number >= 0 ? number : 0;
+
+    private static string GetAvailableEditorOutputPath(string outputDirectory, string baseFileName, string extension)
+    {
+        var index = 0;
+        while (true)
+        {
+            var suffix = index == 0 ? "_edited" : $"_edited_{index}";
+            var candidate = Path.Combine(outputDirectory, $"{baseFileName}{suffix}{extension}");
+            if (!File.Exists(candidate))
+            {
+                return candidate;
+            }
+
+            index++;
+        }
     }
 
     private static bool IsTerminalStatus(ConversionItemViewModel item)

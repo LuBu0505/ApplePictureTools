@@ -136,15 +136,46 @@ artifacts\ApplePictureTools-1.0.0-Release-x64.msi
 
 ## 5. 制作 Microsoft Store / MSIX 包
 
-Store 上架建议改为 packaged 分发。推荐做法：
+Store 上架应使用 MSIX / `.msixupload`，不要上传未签名 MSI。仓库已新增 Windows Application Packaging Project：
 
-1. 保留当前 unpackaged App 项目，继续用于本地开发和 exe 运行。
-2. 新增 Windows Application Packaging Project，引用 `ApplePictureTools.App`。
-3. 在 packaging project 中配置 Identity、Publisher、Logo、Capabilities、Version。
-4. 使用 Visual Studio 的 `Create App Packages` 生成 Store 上传包。
-5. 在 Partner Center 提交 `.msixupload`。
+```text
+src\ApplePictureTools.Package\ApplePictureTools.Package.wapproj
+```
 
-不建议直接把当前 unpackaged 输出 zip 上传到 Store。Microsoft Store 标准路径是 MSIX / MSIX upload 包。
+这个项目引用现有 `ApplePictureTools.App`，并使用 `Package.appxmanifest` 定义 Store 包 Identity、图标、桌面设备族和 `runFullTrust` 能力。
+
+### 命令行生成 Store 上传包
+
+```powershell
+.\scripts\package-msix-store.ps1 -Configuration Release -Platform x64 -Version 1.0.0.0
+```
+
+输出文件位于：
+
+```text
+src\ApplePictureTools.Package\AppPackages\...\*.msixupload
+```
+
+将 `.msixupload` 上传到 Partner Center，而不是上传 `.msi`。
+
+### Partner Center Identity
+
+Store 上传前必须确保 manifest 中的 Identity 与 Partner Center 中保留的应用一致。可以直接用脚本参数覆盖：
+
+```powershell
+.\scripts\package-msix-store.ps1 -Configuration Release -Platform x64 -Version 1.0.0.0 `
+	-PackageIdentityName "<Partner Center Package/Identity/Name>" `
+	-Publisher "<Partner Center Publisher>" `
+	-PublisherDisplayName "<Publisher display name>"
+```
+
+这些值在 Partner Center 的 App identity / Package identity 页面中查看。版本号每次提交都必须递增。
+
+### Visual Studio 生成
+
+也可以在 Visual Studio 中打开解决方案，右键 `ApplePictureTools.Package`，选择 `Publish` / `Create App Packages`，选择 Microsoft Store 分发并关联 Partner Center 应用，然后生成 `.msixupload`。
+
+MSIX 路线下，Microsoft Store 会在认证流程中对包进行 Store 签名；这可以避免 Win32 MSI 提交中 `10.2.9 Security - Package Submissions` 报告的未签名 MSI 问题。
 
 ## 6. 版本号建议
 

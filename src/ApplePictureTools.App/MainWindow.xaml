@@ -25,6 +25,8 @@
             AlwaysShowHeader="False"
             IsBackButtonVisible="Collapsed"
             IsSettingsVisible="False"
+            CompactPaneLength="40"
+            OpenPaneLength="190"
             PaneDisplayMode="Left"
             PaneTitle="Apple Picture Tools"
             SelectionChanged="NavigationView_SelectionChanged">
@@ -32,6 +34,11 @@
                 <NavigationViewItem x:Name="ConverterNavigationItem" Content="转换" IsSelected="True" Tag="converter">
                     <NavigationViewItem.Icon>
                         <SymbolIcon Symbol="Pictures" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem x:Name="EditorNavigationItem" Content="编辑" Tag="editor">
+                    <NavigationViewItem.Icon>
+                        <SymbolIcon Symbol="Edit" />
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
                 <NavigationViewItem x:Name="GuideNavigationItem" Content="使用说明" Tag="guide">
@@ -207,6 +214,155 @@
                     </Border>
                 </Grid>
 
+                <Grid x:Name="EditorPage" Grid.Row="1" ColumnDefinitions="*,320" ColumnSpacing="12" Visibility="Collapsed">
+                    <Border Background="{StaticResource CardBrush}" CornerRadius="28" Padding="20">
+                        <Grid RowDefinitions="Auto,*,Auto" RowSpacing="12">
+                            <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="10">
+                                <StackPanel Spacing="6">
+                                    <TextBlock FontSize="22" FontWeight="SemiBold" Text="编辑图片" />
+                                    <TextBlock Foreground="{StaticResource MutedTextBrush}" Text="选择一张图片后加载预览，调整右侧参数会自动呈现效果，也可手动刷新或保存结果。" />
+                                    <TextBlock Foreground="{StaticResource AppleBlueBrush}" Text="{x:Bind ViewModel.EditorFileName, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                                <Button Grid.Column="1" Click="SelectEditorImageButton_Click" Style="{StaticResource PillButtonStyle}">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <SymbolIcon Symbol="OpenFile" />
+                                        <TextBlock Text="选择图片" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Grid.Column="2" Click="UpdateEditorPreviewButton_Click" IsEnabled="{x:Bind ViewModel.CanEditImage, Mode=OneWay}" Style="{StaticResource PillButtonStyle}">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <SymbolIcon Symbol="View" />
+                                        <TextBlock Text="手动刷新" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Grid.Column="3" Background="{StaticResource AppleBlueBrush}" Click="SaveEditorImageButton_Click" CornerRadius="18" Foreground="White" IsEnabled="{x:Bind ViewModel.CanEditImage, Mode=OneWay}" Padding="16,8">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <SymbolIcon Symbol="Save" />
+                                        <TextBlock Text="保存结果" />
+                                    </StackPanel>
+                                </Button>
+                            </Grid>
+
+                            <Border Grid.Row="1" Background="#F5F5F7" CornerRadius="0" Padding="12">
+                                <Grid>
+                                    <Grid x:Name="EditorPreviewSurface" Background="Transparent" PointerMoved="EditorPreviewSurface_PointerMoved" PointerPressed="EditorPreviewSurface_PointerPressed" PointerReleased="EditorPreviewSurface_PointerReleased">
+                                        <Image x:Name="EditorPreviewImage" HorizontalAlignment="Center" Stretch="Uniform" VerticalAlignment="Center" />
+                                        <Canvas x:Name="CropSelectionCanvas" IsHitTestVisible="False">
+                                            <Rectangle x:Name="CropSelectionRectangle" Fill="#330A84FF" Stroke="#0A84FF" StrokeThickness="2" Visibility="Collapsed" />
+                                        </Canvas>
+                                        <Canvas x:Name="WatermarkOverlayCanvas">
+                                            <Border x:Name="WatermarkAdorner" Background="#8C000000" BorderBrush="#FFFFFFFF" BorderThickness="1" CornerRadius="8" Padding="10,6" PointerMoved="WatermarkAdorner_PointerMoved" PointerPressed="WatermarkAdorner_PointerPressed" PointerReleased="WatermarkAdorner_PointerReleased" RenderTransformOrigin="0.5,0.5" Visibility="Collapsed">
+                                                <Border.RenderTransform>
+                                                    <RotateTransform Angle="{x:Bind ViewModel.WatermarkAngle, Mode=OneWay}" />
+                                                </Border.RenderTransform>
+                                                <TextBlock Foreground="White" FontSize="22" FontWeight="SemiBold" Text="{x:Bind ViewModel.WatermarkPreviewText, Mode=OneWay}" />
+                                            </Border>
+                                        </Canvas>
+                                    </Grid>
+                                </Grid>
+                            </Border>
+                            <Border Grid.Row="2" Background="#F5F5F7" CornerRadius="16" Padding="12">
+                                <StackPanel Spacing="4">
+                                    <TextBlock x:Name="EditorImageSizeTextBlock" Foreground="{StaticResource MutedTextBrush}" Text="当前照片：-- x -- px" />
+                                    <TextBlock Foreground="{StaticResource MutedTextBrush}" Text="{x:Bind ViewModel.EditorOutputPathText, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Foreground="{StaticResource MutedTextBrush}" Text="{x:Bind ViewModel.EditorStatusMessage, Mode=OneWay}" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                    </Border>
+
+                    <ScrollViewer Grid.Column="1" MinWidth="280" MaxWidth="320">
+                        <StackPanel Spacing="12">
+                            <Border Background="{StaticResource CardBrush}" CornerRadius="24" Padding="18">
+                                <StackPanel Spacing="12">
+                                    <TextBlock FontSize="20" FontWeight="SemiBold" Text="编辑工具" />
+                                    <Grid ColumnDefinitions="Auto,*,Auto,*" ColumnSpacing="12">
+                                        <TextBlock VerticalAlignment="Center" Text="旋转" />
+                                        <ComboBox Grid.Column="1" SelectedIndex="{x:Bind ViewModel.SelectedRotationIndex, Mode=TwoWay}">
+                                            <ComboBoxItem Content="不旋转" />
+                                            <ComboBoxItem Content="90 度" />
+                                            <ComboBoxItem Content="180 度" />
+                                            <ComboBoxItem Content="270 度" />
+                                        </ComboBox>
+                                        <TextBlock Grid.Column="2" VerticalAlignment="Center" Text="色彩" />
+                                        <ComboBox Grid.Column="3" SelectedIndex="{x:Bind ViewModel.SelectedColorModeIndex, Mode=TwoWay}">
+                                            <ComboBoxItem Content="原图" />
+                                            <ComboBoxItem Content="黑白" />
+                                            <ComboBoxItem Content="复古" />
+                                            <ComboBoxItem Content="暖色" />
+                                            <ComboBoxItem Content="冷色" />
+                                        </ComboBox>
+                                    </Grid>
+                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                                        <CheckBox VerticalAlignment="Center" Content="启用水印" IsChecked="{x:Bind ViewModel.EnableWatermark, Mode=TwoWay}" />
+                                        <TextBox Grid.Column="1" PlaceholderText="水印文字" Text="{x:Bind ViewModel.WatermarkText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                    </Grid>
+                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                        <TextBlock VerticalAlignment="Center" Text="水印角度" />
+                                        <Slider Grid.Column="1" Minimum="-45" Maximum="45" Value="{x:Bind ViewModel.WatermarkAngle, Mode=TwoWay}" />
+                                    </Grid>
+                                    <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="10">
+                                        <Button Click="StartCropSelectionButton_Click" Style="{StaticResource PillButtonStyle}">
+                                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                                <SymbolIcon Symbol="Crop" />
+                                                <TextBlock Text="选择裁剪区域" />
+                                            </StackPanel>
+                                        </Button>
+                                        <Button Grid.Column="1" Click="ClearCropSelectionButton_Click" Style="{StaticResource PillButtonStyle}">
+                                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                                <SymbolIcon Symbol="Clear" />
+                                                <TextBlock Text="清除选区" />
+                                            </StackPanel>
+                                        </Button>
+                                        <TextBlock Grid.Column="2" VerticalAlignment="Center" Foreground="{StaticResource MutedTextBrush}" Text="{x:Bind ViewModel.CropSelectionText, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
+                                    </Grid>
+                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                                        <Button Click="ToggleResizeOptionsButton_Click" Style="{StaticResource PillButtonStyle}">
+                                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                                <SymbolIcon Symbol="ViewAll" />
+                                                <TextBlock Text="调整尺寸" />
+                                            </StackPanel>
+                                        </Button>
+                                        <TextBlock Grid.Column="1" VerticalAlignment="Center" Foreground="{StaticResource MutedTextBrush}" Text="最大宽高" TextWrapping="Wrap" />
+                                    </Grid>
+                                    <StackPanel x:Name="ResizeOptionsPanel" Spacing="10" Visibility="Collapsed">
+                                        <CheckBox x:Name="ResizeAspectRatioCheckBox" Content="按当前照片比例关联宽高" />
+                                        <Grid ColumnDefinitions="Auto,*,Auto,*" ColumnSpacing="10">
+                                            <TextBlock VerticalAlignment="Center" Text="最大宽" />
+                                            <TextBox x:Name="ResizeWidthTextBox" Grid.Column="1" PlaceholderText="自动" Text="{x:Bind ViewModel.ResizeMaxWidth, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" TextChanged="ResizeWidthTextBox_TextChanged" />
+                                            <TextBlock Grid.Column="2" VerticalAlignment="Center" Text="最大高" />
+                                            <TextBox x:Name="ResizeHeightTextBox" Grid.Column="3" PlaceholderText="自动" Text="{x:Bind ViewModel.ResizeMaxHeight, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" TextChanged="ResizeHeightTextBox_TextChanged" />
+                                        </Grid>
+                                    </StackPanel>
+
+                                    <TextBlock Margin="0,6,0,0" FontSize="18" FontWeight="SemiBold" Text="拍摄信息" />
+                                    <CheckBox Content="显示拍摄信息" IsChecked="{x:Bind ViewModel.EnableMetadataOverlay, Mode=TwoWay}" />
+                                    <Grid ColumnDefinitions="Auto,*,Auto,*" ColumnSpacing="10">
+                                        <TextBlock VerticalAlignment="Center" Text="显示方式" />
+                                        <ComboBox Grid.Column="1" SelectedIndex="{x:Bind ViewModel.SelectedMetadataDisplayModeIndex, Mode=TwoWay}">
+                                            <ComboBoxItem Content="透明遮罩" />
+                                            <ComboBoxItem Content="扩展画布" />
+                                        </ComboBox>
+                                        <TextBlock Grid.Column="2" VerticalAlignment="Center" Text="透明度" />
+                                        <Slider Grid.Column="3" Minimum="10" Maximum="90" Value="{x:Bind ViewModel.MetadataOverlayOpacity, Mode=TwoWay}" />
+                                    </Grid>
+                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                                        <TextBlock VerticalAlignment="Center" Text="字体大小" />
+                                        <Slider Grid.Column="1" Minimum="12" Maximum="64" StepFrequency="1" Value="{x:Bind ViewModel.MetadataFontSize, Mode=TwoWay}" />
+                                    </Grid>
+                                    <TextBox AcceptsReturn="True" Height="86" PlaceholderText="手动输入图片描述内容" Text="{x:Bind ViewModel.ManualImageDescription, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" TextWrapping="Wrap" />
+                                    <Button Click="GenerateImageDescriptionButton_Click" IsEnabled="{x:Bind ViewModel.CanEditImage, Mode=OneWay}" Style="{StaticResource PillButtonStyle}">
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <SymbolIcon Symbol="Comment" />
+                                            <TextBlock Text="AI 生成图片描述" />
+                                        </StackPanel>
+                                    </Button>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+
                 <ScrollViewer x:Name="GuidePage" Grid.Row="1" Visibility="Collapsed">
                     <StackPanel Spacing="16">
                         <Border Background="{StaticResource CardBrush}" CornerRadius="28" Padding="24">
@@ -257,24 +413,6 @@
                         </Border>
 
                         <Border Background="{StaticResource CardBrush}" CornerRadius="28" Padding="24">
-                            <Grid RowDefinitions="Auto,Auto,Auto" RowSpacing="14">
-                                <TextBlock FontSize="22" FontWeight="SemiBold" Text="图片编辑与水印" />
-                                <Grid Grid.Row="1" ColumnDefinitions="Auto,Auto,Auto,*" ColumnSpacing="12">
-                                    <TextBlock VerticalAlignment="Center" Text="旋转" />
-                                    <ComboBox Grid.Column="1" Width="118" SelectedIndex="{x:Bind ViewModel.SelectedRotationIndex, Mode=TwoWay}">
-                                        <ComboBoxItem Content="不旋转" />
-                                        <ComboBoxItem Content="90 度" />
-                                        <ComboBoxItem Content="180 度" />
-                                        <ComboBoxItem Content="270 度" />
-                                    </ComboBox>
-                                    <TextBlock Grid.Column="2" VerticalAlignment="Center" Text="水印" />
-                                    <TextBox Grid.Column="3" PlaceholderText="留空则不添加水印" Text="{x:Bind ViewModel.WatermarkText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                                </Grid>
-                                <TextBlock Grid.Row="2" Foreground="{StaticResource MutedTextBrush}" Text="水印会绘制在图片右下角；原始文件不会被修改。" />
-                            </Grid>
-                        </Border>
-
-                        <Border Background="{StaticResource CardBrush}" CornerRadius="28" Padding="24">
                             <Grid RowDefinitions="Auto,Auto" RowSpacing="14">
                                 <TextBlock FontSize="22" FontWeight="SemiBold" Text="云端同步与 iPhone 导入" />
                                 <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="10">
@@ -292,6 +430,32 @@
                                     </Button>
                                 </StackPanel>
                             </Grid>
+                        </Border>
+
+                        <Border Background="{StaticResource CardBrush}" CornerRadius="28" Padding="24">
+                            <StackPanel Spacing="14">
+                                <TextBlock FontSize="22" FontWeight="SemiBold" Text="百度地图地址解析" />
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                    <CheckBox VerticalAlignment="Center" Content="启用逆地址解析" IsChecked="{x:Bind ViewModel.EnableAddressLookup, Mode=TwoWay}" />
+                                    <PasswordBox Grid.Column="1" PasswordChanged="BaiduMapApiKeyPasswordBox_PasswordChanged" PlaceholderText="默认使用已配置的 Baidu Map API Key，可在此覆盖" />
+                                </Grid>
+                                <TextBlock Foreground="{StaticResource MutedTextBrush}" Text="拍摄信息遮罩中的地点默认通过百度地图 API 解析；百度失败时回退到 OpenStreetMap Nominatim。" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Background="{StaticResource CardBrush}" CornerRadius="28" Padding="24">
+                            <StackPanel Spacing="14">
+                                <TextBlock FontSize="22" FontWeight="SemiBold" Text="AI 识图配置" />
+                                <CheckBox Content="启用 AI 识图" IsChecked="{x:Bind ViewModel.EnableAiRecognition, Mode=TwoWay}" />
+                                <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                                    <TextBox PlaceholderText="AI 厂家" Text="{x:Bind ViewModel.AiProviderName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                    <TextBox Grid.Column="1" PlaceholderText="模型" Text="{x:Bind ViewModel.AiModel, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                </Grid>
+                                <TextBox PlaceholderText="OpenAI 兼容 Endpoint，例如 /v1/chat/completions" Text="{x:Bind ViewModel.AiEndpoint, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                <PasswordBox PasswordChanged="AiApiKeyPasswordBox_PasswordChanged" PlaceholderText="AI API Key" />
+                                <TextBox AcceptsReturn="True" Height="72" PlaceholderText="AI 识图 Prompt" Text="{x:Bind ViewModel.AiPrompt, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" TextWrapping="Wrap" />
+                                <TextBlock Foreground="{StaticResource MutedTextBrush}" Text="Key 仅保存在当前运行内存中；编辑页更新预览和保存结果时会按当前配置处理加载的图片。" TextWrapping="Wrap" />
+                            </StackPanel>
                         </Border>
 
                         <Border Background="{StaticResource CardBrush}" CornerRadius="28" Padding="24">
