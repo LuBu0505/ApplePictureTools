@@ -4,17 +4,17 @@
 
 ## App Name
 
-Apple Picture Tools
+照片格式转换器
 
 ## Short Description
 
-Batch convert iPhone HEIC, HEIF, and LIVP files into Windows-friendly images and videos.
+Batch convert HEIC, HEIF, and LIVP files into common image and video formats.
 
 ## Description
 
-Apple Picture Tools helps Windows users work with photos and Live Photo files captured on iPhone.
+照片格式转换器 helps users work with HEIC, HEIF, and LIVP photo files on desktop devices.
 
-Use it to batch import `.heic`, `.heif`, and `.livp` files, detect their formats, and export Windows-friendly outputs such as JPG, PNG, MOV, or MP4.
+Use it to batch import `.heic`, `.heif`, and `.livp` files, detect their formats, and export common outputs such as JPG, PNG, MOV, or MP4.
 
 Key features:
 
@@ -32,9 +32,9 @@ Original files are preserved by default. Conversion results are written to the s
 
 ## Chinese Description
 
-Apple Picture Tools 是一个面向 Windows 用户的 iPhone 图片和 Live Photo 转换工具。
+照片格式转换器是一个面向桌面用户的照片和动态照片文件转换工具。
 
-它可以批量导入 `.heic`、`.heif` 和 `.livp` 文件，自动识别文件格式，并导出 JPG、PNG、MOV 或 MP4 等 Windows 更容易查看和分享的格式。
+它可以批量导入 `.heic`、`.heif` 和 `.livp` 文件，自动识别文件格式，并导出 JPG、PNG、MOV 或 MP4 等常见格式。
 
 主要功能：
 
@@ -52,7 +52,7 @@ Apple Picture Tools 是一个面向 Windows 用户的 iPhone 图片和 Live Phot
 
 ## Keywords
 
-HEIC, HEIF, LIVP, Live Photo, iPhone, photo converter, image converter, JPG, PNG, MOV, MP4, Windows photo tool
+照片转换, 图片转换, 格式转换, 批量转换, HEIC, HEIF, LIVP
 
 ## Release Notes
 

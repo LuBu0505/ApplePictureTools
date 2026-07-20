@@ -68,7 +68,14 @@ public sealed partial class MainWindow : Window
     {
         ViewModel = viewModel;
         InitializeComponent();
-        SetWindowIcon();
+        try
+        {
+            SetWindowIcon();
+        }
+        catch (Exception ex)
+        {
+            App.LogException(ex);
+        }
         EditorPreviewSurface.SizeChanged += (_, _) =>
         {
             UpdateEditorPreviewImageLayout();

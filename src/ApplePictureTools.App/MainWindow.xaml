@@ -3,23 +3,26 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:viewModels="using:ApplePictureTools.App.ViewModels"
-    Title="苹果照片转换助手">
+    Title="照片格式转换器">
 
-    <Grid Background="#F5F5F7">
+    <Grid Background="#F3F3F3">
         <Grid.KeyboardAccelerators>
             <KeyboardAccelerator Key="F1" Invoked="GuideKeyboardAccelerator_Invoked" />
         </Grid.KeyboardAccelerators>
 
         <Grid.Resources>
             <SolidColorBrush x:Key="AppleBlueBrush" Color="#007AFF" />
+            <SolidColorBrush x:Key="PageBackgroundBrush" Color="#F3F3F3" />
             <SolidColorBrush x:Key="CardBrush" Color="#FFFFFFFF" />
+            <SolidColorBrush x:Key="CardBorderBrush" Color="#14000000" />
+            <SolidColorBrush x:Key="HeaderBrush" Color="#F8F8F8" />
             <SolidColorBrush x:Key="MutedTextBrush" Color="#6E6E73" />
             <Style x:Key="PillButtonStyle" TargetType="Button">
-                <Setter Property="CornerRadius" Value="18" />
-                <Setter Property="Padding" Value="16,8" />
+                <Setter Property="CornerRadius" Value="6" />
+                <Setter Property="MinHeight" Value="36" />
+                <Setter Property="Padding" Value="14,7" />
             </Style>
         </Grid.Resources>
-
         <NavigationView
             x:Name="AppNavigation"
             AlwaysShowHeader="False"
@@ -28,7 +31,7 @@
             CompactPaneLength="40"
             OpenPaneLength="190"
             PaneDisplayMode="Left"
-            PaneTitle="Apple Picture Tools"
+            PaneTitle="照片格式转换器"
             SelectionChanged="NavigationView_SelectionChanged">
             <NavigationView.MenuItems>
                 <NavigationViewItem x:Name="ConverterNavigationItem" Content="转换" IsSelected="True" Tag="converter">
@@ -63,23 +66,23 @@
                 </NavigationViewItem>
             </NavigationView.MenuItems>
 
-            <Grid Padding="28" RowDefinitions="Auto,*" RowSpacing="20">
+            <Grid Padding="24" RowDefinitions="Auto,*" RowSpacing="18">
                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
-                    <Image Width="48" Height="48" Source="Assets/AppIcon.png" />
+                    <Image Width="44" Height="44" Source="Assets/AppIcon.png" />
                     <StackPanel Grid.Column="1" Spacing="6">
-                        <TextBlock FontSize="30" FontWeight="SemiBold" Text="Apple Picture Tools" />
-                        <TextBlock Foreground="{StaticResource MutedTextBrush}" Text="把 iPhone 拍摄的 HEIC、HEIF 和 LIVP 批量转换为 Windows 友好的图片与视频文件。" />
+                        <TextBlock FontSize="28" FontWeight="SemiBold" Text="照片格式转换器" />
+                        <TextBlock Foreground="{StaticResource MutedTextBrush}" Text="把 HEIC、HEIF 和 LIVP 批量转换为常见图片与视频文件。" />
                     </StackPanel>
                 </Grid>
 
-                <Grid x:Name="ConverterPage" Grid.Row="1" RowDefinitions="Auto,Auto,*,Auto" RowSpacing="16">
-                    <Border Background="{StaticResource CardBrush}" CornerRadius="28" Padding="22">
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                <Grid x:Name="ConverterPage" Grid.Row="1" RowDefinitions="Auto,Auto,*,Auto" RowSpacing="14">
+                    <Border Background="{StaticResource CardBrush}" BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="20">
+                        <Grid RowDefinitions="Auto,Auto" RowSpacing="16">
                             <StackPanel Spacing="8">
-                                <TextBlock FontSize="20" FontWeight="SemiBold" Text="导入 iPhone 文件" />
+                                <TextBlock FontSize="20" FontWeight="SemiBold" Text="导入照片文件" />
                                 <TextBlock Foreground="{StaticResource MutedTextBrush}" Text="支持 .heic、.heif、.livp。原始文件会保留，转换结果写入输出目录。" />
                             </StackPanel>
-                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                            <StackPanel Grid.Row="1" HorizontalAlignment="Right" Orientation="Horizontal" Spacing="8">
                                 <Button Click="AddFilesButton_Click" IsEnabled="{x:Bind ViewModel.CanEditInputs, Mode=OneWay}" Style="{StaticResource PillButtonStyle}" ToolTipService.ToolTip="Ctrl+O">
                                     <Button.KeyboardAccelerators>
                                         <KeyboardAccelerator Key="O" Modifiers="Control" />
@@ -111,7 +114,7 @@
                         </Grid>
                     </Border>
 
-                    <Border Grid.Row="1" Background="{StaticResource CardBrush}" CornerRadius="28" Padding="18">
+                    <Border Grid.Row="1" Background="{StaticResource CardBrush}" BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="18">
                         <Grid RowDefinitions="Auto,Auto" RowSpacing="14">
                             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
                                 <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Text="输出目录" />
@@ -124,41 +127,47 @@
                                 </Button>
                             </Grid>
 
-                            <Grid Grid.Row="1" ColumnDefinitions="Auto,220,Auto,Auto,Auto,Auto,Auto,Auto,*" ColumnSpacing="12">
+                            <Grid Grid.Row="1" ColumnDefinitions="*,*,*,*" RowDefinitions="Auto,Auto" ColumnSpacing="16" RowSpacing="10">
                                 <CheckBox VerticalAlignment="Center" Content="启用水印" IsChecked="{x:Bind ViewModel.EnableWatermark, Mode=TwoWay}" IsEnabled="{x:Bind ViewModel.CanEditInputs, Mode=OneWay}" />
-                                <TextBox Grid.Column="1" CornerRadius="16" IsEnabled="{x:Bind ViewModel.CanEditInputs, Mode=OneWay}" PlaceholderText="水印文字" Text="{x:Bind ViewModel.WatermarkText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                <TextBox Grid.Column="1" CornerRadius="6" IsEnabled="{x:Bind ViewModel.CanEditInputs, Mode=OneWay}" PlaceholderText="水印文字" Text="{x:Bind ViewModel.WatermarkText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                                 <CheckBox Grid.Column="2" VerticalAlignment="Center" Content="MOV 转 MP4" IsChecked="{x:Bind ViewModel.ConvertMovToMp4, Mode=TwoWay}" IsEnabled="{x:Bind ViewModel.CanEditInputs, Mode=OneWay}" />
-                                <TextBlock Grid.Column="3" VerticalAlignment="Center" FontWeight="SemiBold" Text="图片格式" />
-                                <ComboBox Grid.Column="4" Width="96" CornerRadius="16" IsEnabled="{x:Bind ViewModel.CanEditInputs, Mode=OneWay}" SelectedIndex="{x:Bind ViewModel.SelectedImageOutputFormatIndex, Mode=TwoWay}">
-                                    <ComboBoxItem Content="JPG" />
-                                    <ComboBoxItem Content="PNG" />
-                                </ComboBox>
-                                <TextBlock Grid.Column="5" VerticalAlignment="Center" FontWeight="SemiBold" Text="Live Photo" />
-                                <ComboBox Grid.Column="6" Width="138" CornerRadius="16" IsEnabled="{x:Bind ViewModel.CanEditInputs, Mode=OneWay}" SelectedIndex="{x:Bind ViewModel.SelectedLivePhotoOutputModeIndex, Mode=TwoWay}">
-                                    <ComboBoxItem Content="图片+视频" />
-                                    <ComboBoxItem Content="MP4" />
-                                    <ComboBoxItem Content="GIF" />
-                                </ComboBox>
-                                <CheckBox Grid.Column="7" Content="包含子文件夹" IsChecked="{x:Bind ViewModel.IncludeSubdirectories, Mode=TwoWay}" IsEnabled="{x:Bind ViewModel.CanEditInputs, Mode=OneWay}" />
-                                <TextBlock Grid.Column="8" VerticalAlignment="Center" Foreground="{StaticResource MutedTextBrush}" Text="只转换等待或失败任务" />
+                                <CheckBox Grid.Column="3" Content="包含子文件夹" IsChecked="{x:Bind ViewModel.IncludeSubdirectories, Mode=TwoWay}" IsEnabled="{x:Bind ViewModel.CanEditInputs, Mode=OneWay}" />
+                                <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8">
+                                    <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Text="图片格式" />
+                                    <ComboBox Width="96" CornerRadius="6" IsEnabled="{x:Bind ViewModel.CanEditInputs, Mode=OneWay}" SelectedIndex="{x:Bind ViewModel.SelectedImageOutputFormatIndex, Mode=TwoWay}">
+                                        <ComboBoxItem Content="JPG" />
+                                        <ComboBoxItem Content="PNG" />
+                                    </ComboBox>
+                                </StackPanel>
+                                <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                                    <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Text="Live Photo" />
+                                    <ComboBox Width="138" CornerRadius="6" IsEnabled="{x:Bind ViewModel.CanEditInputs, Mode=OneWay}" SelectedIndex="{x:Bind ViewModel.SelectedLivePhotoOutputModeIndex, Mode=TwoWay}">
+                                        <ComboBoxItem Content="图片+视频" />
+                                        <ComboBoxItem Content="MP4" />
+                                        <ComboBoxItem Content="GIF" />
+                                    </ComboBox>
+                                </StackPanel>
+                                <TextBlock Grid.Row="1" Grid.Column="2" Grid.ColumnSpan="2" VerticalAlignment="Center" Foreground="{StaticResource MutedTextBrush}" Text="只转换等待或失败任务" />
                             </Grid>
                         </Grid>
                     </Border>
 
-                    <Border Grid.Row="2" Background="{StaticResource CardBrush}" CornerRadius="28" Padding="10">
+                    <Border Grid.Row="2" Background="{StaticResource CardBrush}" BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="10">
                         <ListView ItemsSource="{x:Bind ViewModel.Items, Mode=OneWay}" SelectionMode="None">
                             <ListView.Header>
-                                <Grid Padding="12" ColumnDefinitions="2*,*,*,*,2*" ColumnSpacing="12">
-                                    <TextBlock FontWeight="SemiBold" Text="文件名" />
-                                    <TextBlock Grid.Column="1" FontWeight="SemiBold" Text="文件夹" />
-                                    <TextBlock Grid.Column="2" FontWeight="SemiBold" Text="类型" />
-                                    <TextBlock Grid.Column="3" FontWeight="SemiBold" Text="状态" />
-                                    <TextBlock Grid.Column="4" FontWeight="SemiBold" Text="输出/提示" />
-                                </Grid>
+                                <Border Background="{StaticResource HeaderBrush}" CornerRadius="6" Padding="12">
+                                    <Grid ColumnDefinitions="2*,1.2*,Auto,Auto,2*" ColumnSpacing="14">
+                                        <TextBlock FontWeight="SemiBold" Text="文件名" />
+                                        <TextBlock Grid.Column="1" FontWeight="SemiBold" Text="文件夹" />
+                                        <TextBlock Grid.Column="2" FontWeight="SemiBold" Text="类型" />
+                                        <TextBlock Grid.Column="3" FontWeight="SemiBold" Text="状态" />
+                                        <TextBlock Grid.Column="4" FontWeight="SemiBold" Text="输出/提示" />
+                                    </Grid>
+                                </Border>
                             </ListView.Header>
                             <ListView.ItemTemplate>
                                 <DataTemplate x:DataType="viewModels:ConversionItemViewModel">
-                                    <Grid Padding="12" ColumnDefinitions="2*,*,*,*,2*" ColumnSpacing="12">
+                                    <Grid MinHeight="44" Padding="12,8" ColumnDefinitions="2*,1.2*,Auto,Auto,2*" ColumnSpacing="14">
                                         <Button HorizontalAlignment="Left" Background="Transparent" BorderThickness="0" Click="OpenItemFolderButton_Click" Padding="0" Tag="{x:Bind FolderPath, Mode=OneWay}" ToolTipService.ToolTip="点击打开输出目录；未转换时打开源文件目录">
                                             <TextBlock FontWeight="SemiBold" Foreground="{StaticResource AppleBlueBrush}" Text="{x:Bind FileName, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
                                         </Button>
@@ -172,9 +181,9 @@
                         </ListView>
                     </Border>
 
-                    <Border Grid.Row="3" Background="{StaticResource CardBrush}" CornerRadius="28" Padding="16">
+                    <Border Grid.Row="3" Background="{StaticResource CardBrush}" BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="16">
                         <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="10" RowDefinitions="Auto,Auto" RowSpacing="12">
-                            <Button Background="{StaticResource AppleBlueBrush}" Click="StartButton_Click" CornerRadius="20" Foreground="White" IsEnabled="{x:Bind ViewModel.CanStart, Mode=OneWay}" Padding="18,10" ToolTipService.ToolTip="Ctrl+Enter">
+                            <Button Background="{StaticResource AppleBlueBrush}" Click="StartButton_Click" CornerRadius="6" Foreground="White" IsEnabled="{x:Bind ViewModel.CanStart, Mode=OneWay}" Padding="18,10" ToolTipService.ToolTip="Ctrl+Enter">
                                 <Button.KeyboardAccelerators>
                                     <KeyboardAccelerator Key="Enter" Modifiers="Control" />
                                 </Button.KeyboardAccelerators>
@@ -198,7 +207,7 @@
                                 <TextBlock Text="{x:Bind ViewModel.FailedText, Mode=OneWay}" />
                                 <TextBlock Text="{x:Bind ViewModel.SkippedText, Mode=OneWay}" />
                             </StackPanel>
-                            <Border Grid.Row="1" Grid.ColumnSpan="3" Background="#F5F5F7" CornerRadius="18" Padding="14,12">
+                            <Border Grid.Row="1" Grid.ColumnSpan="3" Background="{StaticResource HeaderBrush}" CornerRadius="6" Padding="14,12">
                                 <Grid RowDefinitions="Auto,Auto" RowSpacing="10">
                                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
                                         <TextBlock FontWeight="SemiBold" Text="转换进度" />
@@ -215,7 +224,7 @@
                 </Grid>
 
                 <Grid x:Name="EditorPage" Grid.Row="1" ColumnDefinitions="*,320" ColumnSpacing="12" Visibility="Collapsed">
-                    <Border Background="{StaticResource CardBrush}" CornerRadius="28" Padding="20">
+                    <Border Background="{StaticResource CardBrush}" BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="20">
                         <Grid RowDefinitions="Auto,*,Auto" RowSpacing="12">
                             <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="10">
                                 <StackPanel Spacing="6">
@@ -235,7 +244,7 @@
                                         <TextBlock Text="手动刷新" />
                                     </StackPanel>
                                 </Button>
-                                <Button Grid.Column="3" Background="{StaticResource AppleBlueBrush}" Click="SaveEditorImageButton_Click" CornerRadius="18" Foreground="White" IsEnabled="{x:Bind ViewModel.CanEditImage, Mode=OneWay}" Padding="16,8">
+                                <Button Grid.Column="3" Background="{StaticResource AppleBlueBrush}" Click="SaveEditorImageButton_Click" CornerRadius="6" Foreground="White" IsEnabled="{x:Bind ViewModel.CanEditImage, Mode=OneWay}" Padding="16,8">
                                     <StackPanel Orientation="Horizontal" Spacing="6">
                                         <SymbolIcon Symbol="Save" />
                                         <TextBlock Text="保存结果" />
@@ -243,7 +252,7 @@
                                 </Button>
                             </Grid>
 
-                            <Border Grid.Row="1" Background="#F5F5F7" CornerRadius="0" Padding="12">
+                            <Border Grid.Row="1" Background="{StaticResource HeaderBrush}" CornerRadius="6" Padding="12">
                                 <Grid>
                                     <Grid x:Name="EditorPreviewSurface" Background="Transparent" PointerMoved="EditorPreviewSurface_PointerMoved" PointerPressed="EditorPreviewSurface_PointerPressed" PointerReleased="EditorPreviewSurface_PointerReleased">
                                         <Image x:Name="EditorPreviewImage" HorizontalAlignment="Center" Stretch="Uniform" VerticalAlignment="Center" />
@@ -261,7 +270,7 @@
                                     </Grid>
                                 </Grid>
                             </Border>
-                            <Border Grid.Row="2" Background="#F5F5F7" CornerRadius="16" Padding="12">
+                            <Border Grid.Row="2" Background="{StaticResource HeaderBrush}" CornerRadius="6" Padding="12">
                                 <StackPanel Spacing="4">
                                     <TextBlock x:Name="EditorImageSizeTextBlock" Foreground="{StaticResource MutedTextBrush}" Text="当前照片：-- x -- px" />
                                     <TextBlock Foreground="{StaticResource MutedTextBrush}" Text="{x:Bind ViewModel.EditorOutputPathText, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
@@ -273,7 +282,7 @@
 
                     <ScrollViewer Grid.Column="1" MinWidth="280" MaxWidth="320">
                         <StackPanel Spacing="12">
-                            <Border Background="{StaticResource CardBrush}" CornerRadius="24" Padding="18">
+                            <Border Background="{StaticResource CardBrush}" BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="18">
                                 <StackPanel Spacing="12">
                                     <TextBlock FontSize="20" FontWeight="SemiBold" Text="编辑工具" />
                                     <Grid ColumnDefinitions="Auto,*,Auto,*" ColumnSpacing="12">
@@ -365,7 +374,7 @@
 
                 <ScrollViewer x:Name="GuidePage" Grid.Row="1" Visibility="Collapsed">
                     <StackPanel Spacing="16">
-                        <Border Background="{StaticResource CardBrush}" CornerRadius="28" Padding="24">
+                        <Border Background="{StaticResource CardBrush}" BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="24">
                             <StackPanel Spacing="12">
                                 <TextBlock FontSize="24" FontWeight="SemiBold" Text="使用说明" />
                                 <TextBlock Foreground="{StaticResource MutedTextBrush}" Text="按下面步骤完成一次批量转换。" />
@@ -378,7 +387,7 @@
                             </StackPanel>
                         </Border>
 
-                        <Border Background="{StaticResource CardBrush}" CornerRadius="28" Padding="24">
+                        <Border Background="{StaticResource CardBrush}" BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="24">
                             <StackPanel Spacing="12">
                                 <TextBlock FontSize="22" FontWeight="SemiBold" Text="快捷键目录" />
                                 <TextBlock Text="Ctrl+O：添加文件" />
@@ -390,7 +399,7 @@
                             </StackPanel>
                         </Border>
 
-                        <Border Background="{StaticResource CardBrush}" CornerRadius="28" Padding="24">
+                        <Border Background="{StaticResource CardBrush}" BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="24">
                             <StackPanel Spacing="12">
                                 <TextBlock FontSize="22" FontWeight="SemiBold" Text="格式说明" />
                                 <TextBlock Text="HEIC/HEIF 可转换为 JPG 或 PNG。" />
@@ -404,7 +413,7 @@
 
                 <ScrollViewer x:Name="AdvancedPage" Grid.Row="1" Visibility="Collapsed">
                     <StackPanel Spacing="16">
-                        <Border Background="{StaticResource CardBrush}" CornerRadius="28" Padding="24">
+                        <Border Background="{StaticResource CardBrush}" BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="24">
                             <StackPanel Spacing="12">
                                 <TextBlock FontSize="24" FontWeight="SemiBold" Text="高级功能开发" />
                                 <TextBlock Foreground="{StaticResource MutedTextBrush}" Text="这里汇总第一版之后的高级能力。图片编辑、水印、云端同步目录导入和高级参数入口已经接入。" />
@@ -412,9 +421,9 @@
                             </StackPanel>
                         </Border>
 
-                        <Border Background="{StaticResource CardBrush}" CornerRadius="28" Padding="24">
+                        <Border Background="{StaticResource CardBrush}" BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="24">
                             <Grid RowDefinitions="Auto,Auto" RowSpacing="14">
-                                <TextBlock FontSize="22" FontWeight="SemiBold" Text="云端同步与 iPhone 导入" />
+                                <TextBlock FontSize="22" FontWeight="SemiBold" Text="云端同步与设备导入" />
                                 <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="10">
                                     <Button Click="AddCloudSyncFoldersButton_Click" Style="{StaticResource PillButtonStyle}">
                                         <StackPanel Orientation="Horizontal" Spacing="6">
@@ -425,14 +434,14 @@
                                     <Button Click="OpenIPhoneDeviceSettingsButton_Click" Style="{StaticResource PillButtonStyle}">
                                         <StackPanel Orientation="Horizontal" Spacing="6">
                                             <SymbolIcon Symbol="Phone" />
-                                            <TextBlock Text="打开 iPhone 设备入口" />
+                                            <TextBlock Text="打开设备导入入口" />
                                         </StackPanel>
                                     </Button>
                                 </StackPanel>
                             </Grid>
                         </Border>
 
-                        <Border Background="{StaticResource CardBrush}" CornerRadius="28" Padding="24">
+                        <Border Background="{StaticResource CardBrush}" BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="24">
                             <StackPanel Spacing="14">
                                 <TextBlock FontSize="22" FontWeight="SemiBold" Text="百度地图地址解析" />
                                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
@@ -443,7 +452,7 @@
                             </StackPanel>
                         </Border>
 
-                        <Border Background="{StaticResource CardBrush}" CornerRadius="28" Padding="24">
+                        <Border Background="{StaticResource CardBrush}" BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="24">
                             <StackPanel Spacing="14">
                                 <TextBlock FontSize="22" FontWeight="SemiBold" Text="AI 识图配置" />
                                 <CheckBox Content="启用 AI 识图" IsChecked="{x:Bind ViewModel.EnableAiRecognition, Mode=TwoWay}" />
@@ -458,7 +467,7 @@
                             </StackPanel>
                         </Border>
 
-                        <Border Background="{StaticResource CardBrush}" CornerRadius="28" Padding="24">
+                        <Border Background="{StaticResource CardBrush}" BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="24">
                             <StackPanel Spacing="14">
                                 <TextBlock FontSize="22" FontWeight="SemiBold" Text="MOV/HEVC 转码参数" />
                                 <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,Auto" ColumnSpacing="12">
@@ -481,7 +490,7 @@
                             </StackPanel>
                         </Border>
 
-                        <Border Background="{StaticResource CardBrush}" CornerRadius="28" Padding="24">
+                        <Border Background="{StaticResource CardBrush}" BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="24">
                             <StackPanel Spacing="14">
                                 <TextBlock FontSize="22" FontWeight="SemiBold" Text="Live Photo 合成与 Store 上架" />
                                 <Grid ColumnDefinitions="Auto,Auto" ColumnSpacing="12">
@@ -500,12 +509,12 @@
 
                 <ScrollViewer x:Name="ContactPage" Grid.Row="1" Visibility="Collapsed">
                     <StackPanel Spacing="16">
-                        <Border Background="{StaticResource CardBrush}" CornerRadius="28" Padding="24">
+                        <Border Background="{StaticResource CardBrush}" BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="24">
                             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="18">
                                 <Image Width="72" Height="72" Source="Assets/AppIcon.png" />
                                 <StackPanel Grid.Column="1" Spacing="10">
                                     <TextBlock FontSize="24" FontWeight="SemiBold" Text="联系方式" />
-                                    <TextBlock Foreground="{StaticResource MutedTextBrush}" Text="Apple Picture Tools 是面向 Windows 的 iPhone 图片转换工具。" />
+                                    <TextBlock Foreground="{StaticResource MutedTextBrush}" Text="照片格式转换器是面向桌面用户的本地图片转换工具。" />
                                     <TextBlock Text="作者：编码者卢布" />
                                     <HyperlinkButton Content="GitHub 主页：https://github.com/LuBu0505" NavigateUri="https://github.com/LuBu0505" Padding="0" />
                                     <HyperlinkButton Content="GitHub Repo：https://github.com/LuBu0505/ApplePictureTools" NavigateUri="https://github.com/LuBu0505/ApplePictureTools" Padding="0" />
@@ -513,11 +522,11 @@
                             </Grid>
                         </Border>
 
-                        <Border Background="{StaticResource CardBrush}" CornerRadius="28" Padding="24">
+                        <Border Background="{StaticResource CardBrush}" BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="24">
                             <StackPanel Spacing="12">
                                 <TextBlock FontSize="22" FontWeight="SemiBold" Text="开发者信息" />
                                 <TextBlock Text="开发者：编码者卢布" />
-                                <TextBlock Text="项目：Apple Picture Tools" />
+                                <TextBlock Text="项目：照片格式转换器" />
                                 <TextBlock Text="仓库：LuBu0505/ApplePictureTools" />
                             </StackPanel>
                         </Border>
@@ -526,13 +535,13 @@
 
                 <ScrollViewer x:Name="FeedbackPage" Grid.Row="1" Visibility="Collapsed">
                     <StackPanel Spacing="16">
-                        <Border Background="{StaticResource CardBrush}" CornerRadius="28" Padding="24">
+                        <Border Background="{StaticResource CardBrush}" BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="24">
                             <StackPanel Spacing="12">
                                 <TextBlock FontSize="24" FontWeight="SemiBold" Text="反馈" />
                                 <TextBlock Foreground="{StaticResource MutedTextBrush}" Text="提交错误、崩溃、功能建议或使用体验问题。应用会打开 GitHub Issues 并自动填入标题和内容。" />
                                 <TextBox x:Name="FeedbackTitleTextBox" Header="标题" PlaceholderText="例如：转换 LIVP 时提示失败" />
                                 <TextBox x:Name="FeedbackBodyTextBox" Header="内容" AcceptsReturn="True" MinHeight="180" PlaceholderText="请描述复现步骤、文件类型、看到的错误信息，以及你期望的结果。" TextWrapping="Wrap" />
-                                <Button HorizontalAlignment="Left" Background="{StaticResource AppleBlueBrush}" Click="SubmitFeedbackButton_Click" CornerRadius="20" Foreground="White" Padding="18,10">
+                                <Button HorizontalAlignment="Left" Background="{StaticResource AppleBlueBrush}" Click="SubmitFeedbackButton_Click" CornerRadius="6" Foreground="White" Padding="18,10">
                                     <StackPanel Orientation="Horizontal" Spacing="6">
                                         <SymbolIcon Symbol="Send" />
                                         <TextBlock Text="提交到 GitHub Issues" />

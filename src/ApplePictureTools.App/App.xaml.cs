@@ -10,6 +10,7 @@ using ApplePictureTools.Infrastructure.Livp;
 using ApplePictureTools.Infrastructure.Video;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
+using System.Text;
 
 namespace ApplePictureTools.App;
 
@@ -20,6 +21,8 @@ public partial class App : Application
 
     public App()
     {
+        AppDomain.CurrentDomain.UnhandledException += AppDomain_UnhandledException;
+        TaskScheduler.UnobservedTaskException += TaskScheduler_UnobservedTaskException;
         InitializeComponent();
         UnhandledException += App_UnhandledException;
         services = ConfigureServices();
@@ -27,17 +30,62 @@ public partial class App : Application
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
-        window = services.GetRequiredService<MainWindow>();
-        window.Activate();
+        try
+        {
+            window = services.GetRequiredService<MainWindow>();
+            window.Activate();
+        }
+        catch (Exception ex)
+        {
+            LogException(ex);
+            throw;
+        }
     }
 
     private void App_UnhandledException(object sender, Microsoft.UI.Xaml.UnhandledExceptionEventArgs e)
     {
+        LogException(e.Exception);
         e.Handled = true;
 
         if (window is MainWindow mainWindow)
         {
             mainWindow.ShowCrashFeedbackDialog(e.Exception);
+        }
+    }
+
+    private static void AppDomain_UnhandledException(object sender, System.UnhandledExceptionEventArgs e)
+    {
+        if (e.ExceptionObject is Exception exception)
+        {
+            LogException(exception);
+        }
+    }
+
+    private static void TaskScheduler_UnobservedTaskException(object? sender, UnobservedTaskExceptionEventArgs e)
+    {
+        LogException(e.Exception);
+        e.SetObserved();
+    }
+
+    public static void LogException(Exception exception)
+    {
+        try
+        {
+            var logDirectory = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "ApplePictureTools");
+            Directory.CreateDirectory(logDirectory);
+
+            var builder = new StringBuilder()
+                .AppendLine($"[{DateTimeOffset.Now:O}]")
+                .AppendLine(exception.ToString())
+                .AppendLine();
+
+            File.AppendAllText(Path.Combine(logDirectory, "crash.log"), builder.ToString());
+        }
+        catch
+        {
+            // Logging must never become another launch failure.
         }
     }
 

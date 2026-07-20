@@ -1,13 +1,13 @@
 # Microsoft Store Submission Guide
 
-本文档用于准备 Apple Picture Tools 的 Microsoft Store 上架资料和提交步骤。
+本文档用于准备照片格式转换器的 Microsoft Store 上架资料和提交步骤。
 
 ## 1. 上架前准备
 
 需要准备：
 
 - Microsoft Partner Center 开发者账号。
-- 应用名称：Apple Picture Tools。
+- 应用名称：照片格式转换器。
 - 发布者信息：编码者卢布。
 - GitHub Repo：https://github.com/LuBu0505/ApplePictureTools。
 - 隐私政策页面或文件：见 [privacy-policy.md](privacy-policy.md)。
@@ -34,8 +34,8 @@
 
 | 字段 | 建议内容 |
 | --- | --- |
-| App name | Apple Picture Tools |
-| Short description | Batch convert iPhone HEIC, HEIF, and LIVP files on Windows. |
+| App name | 照片格式转换器 |
+| Short description | Batch convert HEIC, HEIF, and LIVP files into common image and video formats. |
 | Category | Photo & video |
 | Support contact | GitHub Issues |
 | Website | https://github.com/LuBu0505/ApplePictureTools |
@@ -62,12 +62,12 @@
 - Feedback 不自动上传本地文件。
 - 隐私政策说明清楚本地文件处理方式。
 - 如果依赖 FFmpeg，应说明 MOV 转 MP4 是可选能力，并在缺失时给出清晰错误。
-- 不使用 Apple 商标暗示官方授权；说明这是 iPhone 媒体文件转换工具。
+- 不在产品名称或关键词中使用第三方产品标题；说明这是 HEIC、HEIF 和 LIVP 文件转换工具。
 
 ## 6. Partner Center 提交流程
 
 1. 登录 Partner Center。
-2. 创建新应用并保留名称 `Apple Picture Tools`。
+2. 创建新应用并保留名称 `照片格式转换器`。
 3. 填写价格和可用性。
 4. 上传 `.msixupload`。
 5. 填写 Store listing。

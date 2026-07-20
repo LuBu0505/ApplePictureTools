@@ -1,21 +1,23 @@
 using System.Collections.ObjectModel;
 using ApplePictureTools.Core.Abstractions;
 using ApplePictureTools.Core.Models;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace ApplePictureTools.App.ViewModels;
 
 public sealed class MainViewModel(
     IFileScanner fileScanner,
     IFormatDetector formatDetector,
-    IConversionOrchestrator conversionOrchestrator,
-    IImageConverter imageConverter,
-    IPhotoMetadataReader photoMetadataReader,
-    ILocationResolver locationResolver,
-    IImageContentRecognizer imageContentRecognizer) : ObservableObject
+    IServiceProvider serviceProvider) : ObservableObject
 {
     private const string DefaultBaiduMapApiKey = "1ca21cccbd17d40a77a455cabf1d26ba";
 
     private readonly Dictionary<Guid, ConversionItemViewModel> itemsById = [];
+    private IConversionOrchestrator ConversionOrchestrator => serviceProvider.GetRequiredService<IConversionOrchestrator>();
+    private IImageConverter ImageConverter => serviceProvider.GetRequiredService<IImageConverter>();
+    private IPhotoMetadataReader PhotoMetadataReader => serviceProvider.GetRequiredService<IPhotoMetadataReader>();
+    private ILocationResolver LocationResolver => serviceProvider.GetRequiredService<ILocationResolver>();
+    private IImageContentRecognizer ImageContentRecognizer => serviceProvider.GetRequiredService<IImageContentRecognizer>();
     private CancellationTokenSource? conversionCancellation;
     private string? outputDirectory;
     private bool autoOutputDirectory = true;
@@ -505,7 +507,7 @@ public sealed class MainViewModel(
             };
 
             var progress = new Progress<ConversionProgress>(ApplyProgress);
-            await conversionOrchestrator.ConvertAsync(
+            await ConversionOrchestrator.ConvertAsync(
                 itemsToConvert,
                 options,
                 progress,
@@ -575,7 +577,7 @@ public sealed class MainViewModel(
 
         var previewPath = Path.Combine(previewDirectory, $"preview-{Guid.NewGuid():N}.jpg");
         var editOptions = await BuildEditorImageEditOptionsAsync(EditorSourcePath, includeWatermark: false, cancellationToken).ConfigureAwait(false);
-        await imageConverter.ConvertAsync(EditorSourcePath, previewPath, ImageOutputFormat.Jpeg, editOptions, 90, cancellationToken)
+        await ImageConverter.ConvertAsync(EditorSourcePath, previewPath, ImageOutputFormat.Jpeg, editOptions, 90, cancellationToken)
             .ConfigureAwait(false);
 
         EditorPreviewPath = previewPath;
@@ -599,7 +601,7 @@ public sealed class MainViewModel(
         var extension = SelectedImageOutputFormatIndex == 1 ? ".png" : ".jpg";
         var outputPath = GetAvailableEditorOutputPath(outputDirectory, Path.GetFileNameWithoutExtension(EditorSourcePath), extension);
         var editOptions = await BuildEditorImageEditOptionsAsync(EditorSourcePath, includeWatermark: true, cancellationToken).ConfigureAwait(false);
-        var savedPath = await imageConverter.ConvertAsync(
+        var savedPath = await ImageConverter.ConvertAsync(
                 EditorSourcePath,
                 outputPath,
                 SelectedImageOutputFormatIndex == 1 ? ImageOutputFormat.Png : ImageOutputFormat.Jpeg,
@@ -622,7 +624,7 @@ public sealed class MainViewModel(
         }
 
         EditorStatusMessage = "正在调用 AI 生成图片描述。";
-        var description = await imageContentRecognizer.RecognizeAsync(
+        var description = await ImageContentRecognizer.RecognizeAsync(
                 EditorSourcePath,
                 new AiRecognitionOptions
                 {
@@ -744,7 +746,7 @@ public sealed class MainViewModel(
             return editOptions;
         }
 
-        var metadata = await photoMetadataReader.ReadAsync(sourcePath, cancellationToken).ConfigureAwait(false);
+        var metadata = await PhotoMetadataReader.ReadAsync(sourcePath, cancellationToken).ConfigureAwait(false);
         var takenAtText = metadata.TakenAt is { } takenAt
             ? takenAt.LocalDateTime.ToString("yyyy-MM-dd HH:mm:ss")
             : "无";
@@ -752,7 +754,7 @@ public sealed class MainViewModel(
 
         if (metadata.Latitude is { } latitude && metadata.Longitude is { } longitude)
         {
-            var address = await locationResolver.ResolveAddressAsync(
+            var address = await LocationResolver.ResolveAddressAsync(
                     latitude,
                     longitude,
                     new BaiduMapOptions { EnableAddressLookup = EnableAddressLookup, ApiKey = BaiduMapApiKey },
@@ -774,7 +776,7 @@ public sealed class MainViewModel(
 
         if (string.IsNullOrWhiteSpace(ManualImageDescription))
         {
-            var aiDescription = await imageContentRecognizer.RecognizeAsync(
+            var aiDescription = await ImageContentRecognizer.RecognizeAsync(
                     sourcePath,
                     new AiRecognitionOptions
                     {

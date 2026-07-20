@@ -73,7 +73,7 @@ try {
     $registryKey = "Software\ApplePictureTools"
 
     $components = New-Object System.Collections.Generic.List[string]
-    $directoryIds = @{"" = "INSTALLFOLDER"}
+    $directoryIds = @{ "" = "INSTALLFOLDER" }
 
     $allDirectories = Get-ChildItem $sourceDir -Directory -Recurse | Sort-Object FullName
     foreach ($directory in $allDirectories) {
@@ -176,7 +176,7 @@ $($components | ForEach-Object { if ($_ -match 'Component Id="([^"]+)"') { "    
     }
 
     Write-Host "MSI package created: $msiPath"
-    Write-Host "Windows App Runtime 2.2 is still required on the target machine. FFmpeg is optional for MOV to MP4."
+    Write-Host "FFmpeg is optional for MOV to MP4. For Store distribution, prefer the MSIX upload package."
 }
 finally {
     Pop-Location

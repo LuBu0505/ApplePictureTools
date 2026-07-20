@@ -31,7 +31,9 @@
     <AppxAutoIncrementPackageRevision>false</AppxAutoIncrementPackageRevision>
     <AppxBundle>Always</AppxBundle>
     <AppxBundlePlatforms>x64</AppxBundlePlatforms>
+    <AppxBundleAutoResourcePackageQualifiers>Scale|DXFeatureLevel</AppxBundleAutoResourcePackageQualifiers>
     <UapAppxPackageBuildMode>StoreUpload</UapAppxPackageBuildMode>
+    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
     <EntryPointProjectUniqueName>..\ApplePictureTools.App\ApplePictureTools.App.csproj</EntryPointProjectUniqueName>
   </PropertyGroup>
 
